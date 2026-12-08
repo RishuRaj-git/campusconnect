@@ -7,6 +7,8 @@ import { usePageMeta } from '../hooks/usePageMeta';
 export function useNow(step = 1000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
+    if (!step) return;
+    setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), step);
     return () => clearInterval(t);
   }, [step]);
@@ -76,20 +78,26 @@ export function HurryLine({ exam, days, editable = false }) {
 
 // Home-page widget: next upcoming exam with live countdown + urgency theme
 export function ExamCountdown() {
-  const now = useNow(1000);
   const [next, setNext] = useState(null);
   const [count, setCount] = useState(0);
+  const now = useNow(next ? 1000 : null);
   useEffect(() => {
-    api.get('/exams', { params: { limit: 50 } })
-      .then(r => { setNext(r.data[0] || null); setCount(Number(r.headers['x-total-count']) || r.data.length); })
+    let cancelled = false;
+    api.get('/exams', { params: { limit: 1 } })
+      .then(r => {
+        if (cancelled) return;
+        setNext(r.data[0] || null);
+        setCount(Number(r.headers['x-total-count']) || r.data.length);
+      })
       .catch(() => {});
+    return () => { cancelled = true; };
   }, []);
 
   if (!next) {
     return (
       <Link to="/exams" className="card lift reveal flex items-center justify-between">
         <div><h3 className="font-bold">📝 Exam Season</h3><p className="text-sm opacity-70">No exam dates yet — add your semester schedule.</p></div>
-        <span className="btn-primary text-sm">+ Add</span>
+        <span className="btn-primary text-sm whitespace-nowrap shrink-0">+ Add</span>
       </Link>
     );
   }

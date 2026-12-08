@@ -16,15 +16,25 @@ async function notify(io, data) {
 }
 module.exports = (io) => {
   router.get('/', async (req, res) => {
-    const q = req.query.search || '';
-    const rx = new RegExp(escapeRegExp(q).slice(0, 100), 'i');
-    const filter = q ? { $or: [{ title: rx }, { content: rx }] } : {};
-    const sort = req.query.sort === 'liked' ? { likes: -1 } : { createdAt: -1 };
+    const q = toStr(req.query.search, 100).trim();
+    const rx = q ? new RegExp(escapeRegExp(q), 'i') : null;
+    const filter = rx ? { $or: [{ title: rx }, { content: rx }] } : {};
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+    const itemsQuery = req.query.sort === 'liked'
+      ? Discussion.aggregate([
+          { $match: filter },
+          { $addFields: { likesCount: { $size: { $ifNull: ['$likes', []] } } } },
+          { $sort: { likesCount: -1, createdAt: -1 } },
+          { $skip: skip },
+          { $limit: limit },
+          { $project: { likesCount: 0 } }
+        ])
+      : Discussion.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean();
     const [total, items] = await Promise.all([
       Discussion.countDocuments(filter),
-      Discussion.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean()
+      itemsQuery
     ]);
     // Quora-style: best (most liked) answers first inside each question
     for (const d of items) {
@@ -88,9 +98,7 @@ module.exports = (io) => {
   router.delete('/:id', authMiddleware, async (req, res) => {
     const d = await Discussion.findById(req.params.id);
     if (!d) return res.status(404).json({ error: 'Not found.' });
-    const User = require('../models/User');
-    const me = await User.findById(req.user.id).select('isAdmin');
-    if (d.author !== req.user.username && !me?.isAdmin) return res.status(403).json({ error: 'Not authorized.' });
+    if (d.author !== req.user.username && !req.user.isAdmin) return res.status(403).json({ error: 'Not authorized.' });
     await d.deleteOne();
     res.json({ message: 'Deleted.' });
   });

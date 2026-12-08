@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { userStatusCache } = require('../utils/cache');
 
 function requiredEnv(name) {
   const v = process.env[name];
@@ -21,22 +22,38 @@ function verifiedPayload(req) {
   }
 }
 
+// Fetch user ban/admin status with short TTL cache (invalidated immediately on
+// ban/unban) so authenticated requests, admin checks, and socket messages don't
+// pay a full MongoDB round-trip on every single call.
+async function getUserStatus(userId) {
+  const key = String(userId);
+  const cached = userStatusCache.get(key);
+  if (cached !== undefined) return cached;
+  const u = await User.findById(key).select('isBanned isAdmin').lean();
+  const status = u ? { exists: true, isBanned: !!u.isBanned, isAdmin: !!u.isAdmin } : { exists: false, isBanned: false, isAdmin: false };
+  userStatusCache.set(key, status);
+  return status;
+}
+
+function invalidateUserStatus(userId) {
+  if (userId) userStatusCache.delete(String(userId));
+}
+
 function authMiddleware(req, res, next) {
   if (!(req.headers.authorization || '').startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Login required.' });
   }
   const payload = verifiedPayload(req);
   if (!payload) return res.status(401).json({ error: 'Session expired. Please log in again.' });
-  // Enforce bans on every authenticated request (a ban must take effect
-  // immediately, not at next login).
-  User.findById(payload.id).select('isBanned').lean()
-    .then((u) => {
-      if (!u) return res.status(401).json({ error: 'Account no longer exists.' });
-      if (u.isBanned) return res.status(403).json({ error: 'Your account has been suspended.' });
-      req.user = payload;
+  // Enforce bans on every authenticated request (cache is invalidated immediately on ban/unban).
+  getUserStatus(payload.id)
+    .then((status) => {
+      if (!status.exists) return res.status(401).json({ error: 'Account no longer exists.' });
+      if (status.isBanned) return res.status(403).json({ error: 'Your account has been suspended.' });
+      req.user = { ...payload, isAdmin: status.isAdmin };
       next();
     })
-    .catch(() => res.status(500).json({ error: 'Auth check failed.' }));
+    .catch((err) => next(err));
 }
 
 // For routes that are public but personalise their response (e.g. a profile
@@ -45,12 +62,14 @@ function authMiddleware(req, res, next) {
 function optionalAuth(req, res, next) {
   const payload = verifiedPayload(req);
   if (!payload) return next();
-  User.findById(payload.id).select('isBanned').lean()
-    .then((u) => {
-      if (u && !u.isBanned) req.user = payload;
+  getUserStatus(payload.id)
+    .then((status) => {
+      if (status.exists && !status.isBanned) {
+        req.user = { ...payload, isAdmin: status.isAdmin };
+      }
       next();
     })
     .catch(() => next());
 }
 
-module.exports = { authMiddleware, optionalAuth, requiredEnv };
+module.exports = { authMiddleware, optionalAuth, requiredEnv, getUserStatus, invalidateUserStatus };

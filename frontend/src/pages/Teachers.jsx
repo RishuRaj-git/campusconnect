@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api, { downloadPyq } from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -38,10 +38,14 @@ export function Teachers() {
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState({ name: '', department: '', subjects: '', bio: '' });
 
-  const load = async () => {
+  const reqIdRef = useRef(0);
+  const load = async (overrides = {}) => {
+    const reqId = ++reqIdRef.current;
+    const nextQ = overrides.q !== undefined ? overrides.q : q;
+    const nextDept = overrides.dept !== undefined ? overrides.dept : dept;
     try {
-      const { data } = await api.get('/teachers', { params: { q, dept } });
-      setItems(data);
+      const { data } = await api.get('/teachers', { params: { q: nextQ, dept: nextDept } });
+      if (reqId === reqIdRef.current) setItems(data);
     } catch { /* keep previous list on transient failure */ }
   };
   useEffect(() => { api.get('/teachers/departments').then(r => setDepts(r.data)).catch(() => {}); load(); }, []);
@@ -62,7 +66,7 @@ export function Teachers() {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2 items-center">
         <input className="input !w-auto flex-1 min-w-[160px]" placeholder="Search teachers…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
-        <select className="input !w-auto" value={dept} onChange={e => setDept(e.target.value)}>
+        <select className="input !w-auto" value={dept} onChange={e => { const next = e.target.value; setDept(next); load({ dept: next }); }}>
           <option value="">All departments</option>
           {depts.map(d => <option key={d} value={d}>{d}</option>)}
         </select>
@@ -105,14 +109,21 @@ export function TeacherDetail() {
   const [scores, setScores] = useState({ teaching: 5, grading: 5, attendance: 3, pyqRep: 5 });
   const [comment, setComment] = useState('');
 
-  const load = async () => {
+  const load = async (isCancelled = () => false) => {
     try {
-      setD((await api.get(`/teachers/${id}`)).data);
+      const { data } = await api.get(`/teachers/${id}`);
+      if (!isCancelled()) setD(data);
     } catch {
-      setErr(true);
+      if (!isCancelled()) setErr(true);
     }
   };
-  useEffect(() => { setD(null); setErr(false); load(); }, [id]);
+  useEffect(() => {
+    let cancelled = false;
+    setD(null);
+    setErr(false);
+    load(() => cancelled);
+    return () => { cancelled = true; };
+  }, [id]);
   usePageMeta(d ? { title: `${d.teacher.name} — rating & notes`, description: `Ratings, reviews and notes for ${d.teacher.name} on CampusConnect.` } : { title: 'Teacher' });
 
   const rate = async (e) => {

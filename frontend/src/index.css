@@ -156,48 +156,184 @@ input[type="checkbox"]:active { transform: scale(.8); }
 .tab-item.active svg { animation: cc-bounce .35s var(--e-spring); }
 .tab-dot { @apply w-1 h-1 rounded-full bg-brand-600 dark:bg-accent-400 mt-0.5; }
 
-/* ---------- Apple-style opening wordmark ---------- */
-@keyframes cc-letter-in { from { opacity: 0; transform: translateY(.55em); filter: blur(12px); } to { opacity: 1; transform: none; filter: blur(0); } }
-@keyframes cc-sheen { 0% { transform: translateX(-130%) skewX(-18deg); } 55%, 100% { transform: translateX(240%) skewX(-18deg); } }
-@keyframes cc-tag-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.intro-eyebrow { @apply text-xs uppercase tracking-[.35em] text-slate-400 mb-3; animation: cc-tag-in .6s ease .05s both; }
-.intro-word { position: relative; display: inline-block; overflow: hidden; font-family: 'Space Grotesk', sans-serif; font-weight: 700;
-  font-size: clamp(2.4rem, 9vw, 4.5rem); letter-spacing: -0.02em; line-height: 1.1;
-  background: linear-gradient(100deg, #a5b4fc, #fff 45%, #a3e635 70%, #a5b4fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.intro-letter { display: inline-block; opacity: 0; animation: cc-letter-in .55s var(--e) forwards; }
-.intro-sheen { position: absolute; top: 0; bottom: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
-  animation: cc-sheen 1.6s ease .5s both; pointer-events: none; }
-.intro-tag { @apply text-slate-400 mt-3 text-sm sm:text-base; animation: cc-tag-in .7s ease 1.15s both; }
-
-/* Splash: simple flat backdrop — no blur anywhere, crisp text only */
-.intro-eyebrow { color: #c7d2fe; }
-.intro-tag { color: #e0e7ff; }
-/* White, slightly cursive wordmark — flat, zero glow, blends straight in */
-.fluid-word.fluid-intro, .dark .fluid-word.fluid-intro {
-  background: none; -webkit-background-clip: border-box; background-clip: border-box;
-  color: #fff; font-family: 'Caveat', 'Segoe Script', cursive; font-weight: 700;
-  font-size: clamp(3rem, 12vw, 6rem); letter-spacing: .01em;
-  text-shadow: none;
+/* ---------- Apple-OS "hello" opening curtain & aurora mesh ---------- */
+.intro-curtain {
+  background: radial-gradient(circle at 25% 20%, #312e81 0%, #11183c 60%, #070b1e 100%);
 }
-.fluid-intro .intro-sheen { display: none; }
-/* Crisp letters only — blur lives in the background, never on the text */
-@keyframes cc-letter-solid { from { opacity: 0; transform: translateY(.4em) scale(.96); } to { opacity: 1; transform: none; } }
-.fluid-intro .intro-letter { animation-name: cc-letter-solid; animation-duration: .5s; }
+.intro-aurora-bg {
+  position: absolute;
+  inset: -15%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(74px);
+  opacity: 0.88;
+  will-change: transform;
+}
+.aurora-1 {
+  width: 46vw; height: 46vw; min-width: 22rem; min-height: 22rem;
+  top: -10%; left: -6%;
+  background: radial-gradient(circle at 40% 40%, #ff6b8b, #f43f5e 45%, transparent 72%);
+  animation: cc-aurora-a 11s ease-in-out infinite alternate;
+}
+.aurora-2 {
+  width: 48vw; height: 48vw; min-width: 24rem; min-height: 24rem;
+  top: -12%; right: -8%;
+  background: radial-gradient(circle at 50% 50%, #38bdf8, #6366f1 50%, transparent 72%);
+  animation: cc-aurora-b 13s ease-in-out infinite alternate;
+}
+.aurora-3 {
+  width: 44vw; height: 44vw; min-width: 20rem; min-height: 20rem;
+  bottom: -14%; left: 16%;
+  background: radial-gradient(circle at 50% 50%, #fbbf24, #f97316 45%, transparent 72%);
+  animation: cc-aurora-c 12s ease-in-out infinite alternate;
+}
+.aurora-4 {
+  width: 40vw; height: 40vw; min-width: 18rem; min-height: 18rem;
+  bottom: -8%; right: 10%;
+  background: radial-gradient(circle at 50% 50%, #34d399, #a855f7 52%, transparent 74%);
+  animation: cc-aurora-a 14s ease-in-out infinite alternate-reverse;
+}
+.intro-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 48%, rgba(15, 23, 42, 0.05) 0%, rgba(5, 8, 22, 0.42) 100%);
+}
 
-/* Fluid wordmark — shared by the splash intro and the home hero */
-.fluid-word { position: relative; display: inline-block; overflow: hidden; font-family: 'Space Grotesk', sans-serif;
-  font-weight: 700; letter-spacing: -0.02em; line-height: 1.08;
-  background: linear-gradient(100deg, #818cf8, #4f46e5 40%, #65a30d 75%, #818cf8);
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: #1e1b4b;
-  text-fill-color: #1e1b4b; color: #1e1b4b; }
-.dark .fluid-word { background: linear-gradient(100deg, #a5b4fc, #fff 45%, #a3e635 70%, #a5b4fc); -webkit-background-clip: text; background-clip: text; }
+@keyframes cc-aurora-a {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  100% { transform: translate(6%, 8%) scale(1.14) rotate(12deg); }
+}
+@keyframes cc-aurora-b {
+  0% { transform: translate(0, 0) scale(1.06); }
+  100% { transform: translate(-7%, 6%) scale(0.96); }
+}
+@keyframes cc-aurora-c {
+  0% { transform: translate(0, 0) scale(0.95); }
+  100% { transform: translate(5%, -7%) scale(1.12); }
+}
+
+@keyframes cc-hello-draw {
+  0% { stroke-dashoffset: 1005; opacity: 0.2; }
+  8% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes cc-sub-rise {
+  0% { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes cc-gradient-flow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.hello-stroke-ink {
+  stroke-dasharray: 1005;
+  stroke-dashoffset: 1005;
+  animation: cc-hello-draw 1.65s cubic-bezier(0.32, 0.08, 0.24, 1) 0.18s forwards;
+}
+.hello-stroke-glow {
+  stroke-dasharray: 1005;
+  stroke-dashoffset: 1005;
+  opacity: 0.65;
+  animation: cc-hello-draw 1.65s cubic-bezier(0.32, 0.08, 0.24, 1) 0.18s forwards;
+}
+.intro-sub-brand {
+  opacity: 0;
+  animation: cc-sub-rise 0.65s var(--e) 1.15s forwards;
+}
+.intro-sub-tag {
+  opacity: 0;
+  animation: cc-sub-rise 0.65s var(--e) 1.4s forwards;
+}
+.intro-skip {
+  opacity: 0;
+  animation: cc-sub-rise 0.55s var(--e) 1.7s forwards;
+}
+.intro-brand-gradient {
+  background: linear-gradient(95deg, #fde68a, #f9a8d4, #a5f3fc, #c4b5fd);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: cc-gradient-flow 4s ease infinite;
+}
+
+/* ---------- Home Hero Stage & Vibrant Fluid Wordmark ---------- */
+.hero-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 252, 0.78));
+  box-shadow: 0 24px 60px -28px rgba(79, 70, 229, 0.28);
+}
+.dark .hero-stage {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.68));
+  box-shadow: 0 28px 70px -28px rgba(99, 102, 241, 0.32);
+}
+.hero-mesh {
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(244, 63, 94, 0.16), transparent 44%),
+    radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.18), transparent 46%),
+    radial-gradient(circle at 52% 88%, rgba(168, 85, 247, 0.16), transparent 48%),
+    radial-gradient(circle at 75% 75%, rgba(251, 191, 36, 0.14), transparent 42%);
+  filter: blur(28px);
+}
+.dark .hero-mesh {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(244, 63, 94, 0.2), transparent 46%),
+    radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.2), transparent 48%),
+    radial-gradient(circle at 52% 88%, rgba(139, 92, 246, 0.22), transparent 50%),
+    radial-gradient(circle at 75% 75%, rgba(52, 211, 153, 0.14), transparent 44%);
+}
+
+/* ---------- Apple-style opening wordmark ---------- */
+@keyframes cc-sheen { 0% { transform: translateX(-130%) skewX(-18deg); } 55%, 100% { transform: translateX(240%) skewX(-18deg); } }
+.intro-sheen { position: absolute; top: 0; bottom: 0; width: 42%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  animation: cc-sheen 2.4s ease .5s infinite; pointer-events: none; }
+
+/* Fluid wordmark — vibrant multi-spectrum gradient on the home hero */
+.fluid-word {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  background: linear-gradient(100deg, #4f46e5, #ec4899 32%, #f59e0b 64%, #0ea5e9 88%, #4f46e5);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: cc-sub-rise 0.65s var(--e) both, cc-gradient-flow 7s ease infinite;
+}
+.dark .fluid-word {
+  background: linear-gradient(100deg, #a5b4fc, #f9a8d4 32%, #fde68a 64%, #67e8f9 88%, #a5b4fc);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
 .fluid-intro { font-size: clamp(2.4rem, 9vw, 4.5rem); }
-.fluid-hero { font-size: clamp(2.6rem, 10vw, 5rem); }
+.fluid-hero { font-size: clamp(2.6rem, 9vw, 4.85rem); }
 
 /* ---------- Reduced motion: keep color/state changes, kill the movement ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .intro-letter, .intro-sheen, .intro-tag, .intro-eyebrow { animation-duration: .01s; }
+  .intro-sheen, .aurora-blob, .fluid-word, .intro-brand-gradient { animation: none; }
+  .hello-stroke-ink, .hello-stroke-glow { stroke-dashoffset: 0; opacity: 1; animation: none; }
+  .intro-sub-brand, .intro-sub-tag, .intro-skip { opacity: 1; transform: none; filter: none; animation: none; }
   .page-enter, .anim-fade-up, .anim-fade-in, .anim-fade-out, .anim-slide-in, .anim-pop, .anim-pop-in,
   .pop-in, .pop-out, .bubble-in, .nudge, .theme-icon, .tab-item.active svg { animation: none; }
   .orb, .marquee-track, .hurry, .hurry-blink, .pointer, .pointer::before, .pointer::after, .toggle-star { animation: none; }

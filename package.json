@@ -1,0 +1,15 @@
+{
+  "name": "campusconnect",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "npm run build && node backend/server.js",
+    "build": "npm --workspace=frontend run build",
+    "start": "node backend/server.js",
+    "lint": "node --check backend/server.js"
+  }
+}

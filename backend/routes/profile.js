@@ -17,8 +17,10 @@ const upload = multer({ storage: multer.memoryStorage(),
   fileFilter: (req, file, cb) => AVATAR_EXT.has(path.extname(file.originalname).toLowerCase()) ? cb(null, true) : cb(new Error('Only JPG/PNG/WEBP')) });
 const { enabled: storageEnabled, uploadBuffer, destroyFile } = require('../utils/storage');
 
+const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads');
+
 router.get('/:username', optionalAuth, async (req, res) => {
-  const user = await User.findOne({ username: req.params.username }).select('-password -avatarPublicId');
+  const user = await User.findOne({ username: req.params.username }).select('-password -avatarPublicId').lean();
   if (!user) return res.status(404).json({ error: 'User not found.' });
   const [discussionCount, pyqCount] = await Promise.all([
     Discussion.countDocuments({ author: user.username }), PYQ.countDocuments({ uploadedBy: user._id })]);
@@ -78,7 +80,9 @@ router.post('/avatar', authMiddleware, actionRate('upload'), upload.single('avat
     if (oldPublicId) {
       await destroyFile(oldPublicId, 'image'); // old Cloudinary avatar
     } else if (oldUrl && oldUrl.startsWith('/uploads')) {
-      fs.unlink(path.join(__dirname, '..', oldUrl.replace('/uploads', 'uploads')), () => {}); // legacy local
+      const rel = oldUrl.replace(/^\/uploads\/?/, '');
+      const resolved = path.resolve(UPLOADS_ROOT, rel);
+      if (resolved.startsWith(UPLOADS_ROOT + path.sep)) fs.unlink(resolved, () => {});
     }
   } catch (e) {
     // Cleanup failure must not fail the upload — the new avatar is already saved.

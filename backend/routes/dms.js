@@ -39,7 +39,10 @@ function claimUpload(publicId, username) {
 // Exported for server.js socket handler (same process).
 router.claimUpload = claimUpload;
 router.get('/conversations', authMiddleware, async (req, res) => {
-  const convos = await Conversation.find({ participants: req.user.id }).populate('participants', 'username avatarUrl').sort({ lastMessageAt: -1 });
+  const convos = await Conversation.find({ participants: req.user.id })
+    .populate('participants', 'username avatarUrl')
+    .sort({ lastMessageAt: -1 })
+    .lean();
   res.json(convos.map(c => {
     const other = c.participants.find(p => p._id.toString() !== req.user.id);
     return { _id: c._id, otherUser: other ? { username: other.username, avatarUrl: other.avatarUrl } : null, lastMessage: c.lastMessage, lastMessageAt: c.lastMessageAt };
@@ -59,7 +62,7 @@ router.post('/conversations', authMiddleware, actionRate('light'), async (req, r
   res.json({ _id: convo._id, otherUser: { username: o.username, avatarUrl: o.avatarUrl }, lastMessage: convo.lastMessage, lastMessageAt: convo.lastMessageAt });
 });
 router.get('/conversations/:id/messages', authMiddleware, async (req, res) => {
-  const convo = await Conversation.findById(req.params.id);
+  const convo = await Conversation.findById(req.params.id).select('participants').lean();
   if (!convo) return res.status(404).json({ error: 'Not found.' });
   if (!convo.participants.some(p => p.toString() === req.user.id)) return res.status(403).json({ error: 'Not part of this conversation.' });
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
@@ -114,7 +117,7 @@ router.post('/messages/:msgId/view-token', authMiddleware, async (req, res) => {
     return res.status(403).json({ error: 'Not part of this conversation.' });
   }
   const t = crypto.randomBytes(16).toString('hex');
-  dmViewTokens.set(t, { msgId: m._id.toString(), userId: req.user.id, exp: Date.now() + 60000 });
+  dmViewTokens.set(t, { msgId: m._id.toString(), userId: req.user.id, exp: Date.now() + 15 * 60 * 1000 });
   if (dmViewTokens.size > 2000) {
     for (const [k, v] of dmViewTokens) if (v.exp < Date.now()) dmViewTokens.delete(k);
   }
@@ -126,18 +129,29 @@ router.get('/attachments/:msgId/view', async (req, res) => {
   if (!v || v.exp < Date.now() || v.msgId !== req.params.msgId) {
     return res.status(401).json({ error: 'View link expired. Reopen it.' });
   }
-  const m = await DirectMessage.findById(req.params.msgId);
+  const m = await DirectMessage.findById(req.params.msgId).select('conversationId fileUrl rawUrl fileName').lean();
   if (!m?.fileUrl) return res.status(404).json({ error: 'No attachment.' });
-  const convo = await Conversation.findById(m.conversationId).select('participants');
+  const convo = await Conversation.findById(m.conversationId).select('participants').lean();
   if (!convo || !convo.participants.some((p) => p.toString() === v.userId)) {
     return res.status(403).json({ error: 'Not part of this conversation.' });
   }
+  const sourceUrl = m.rawUrl || m.fileUrl;
   try {
-    const upstream = await fetch(m.rawUrl || m.fileUrl, { signal: AbortSignal.timeout(20000) });
+    const parsed = new URL(sourceUrl);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'res.cloudinary.com') {
+      return res.status(400).json({ error: 'Unsupported attachment source.' });
+    }
+  } catch {
+    return res.status(400).json({ error: 'Invalid attachment URL.' });
+  }
+  try {
+    const upstream = await fetch(sourceUrl, { signal: AbortSignal.timeout(20000) });
     if (!upstream.ok) throw new Error('upstream ' + upstream.status);
     const ext = (m.fileName || '').match(/\.[a-zA-Z0-9]{2,5}$/);
+    const safeName = (m.fileName || 'download').replace(/["\r\n\\]/g, '_');
+    res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'self' blob:; frame-ancestors *");
     res.setHeader('Content-Type', DM_MIME[(ext || [''])[0].toLowerCase()] || 'application/octet-stream');
-    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Content-Disposition', req.query.download === '1' ? `attachment; filename="${safeName}"` : `inline; filename="${safeName}"`);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     const { Readable } = require('stream');
     const stream = Readable.fromWeb(upstream.body);
@@ -145,7 +159,7 @@ router.get('/attachments/:msgId/view', async (req, res) => {
     stream.pipe(res);
   } catch (e) {
     console.error('dm view stream failed:', e.message);
-    res.status(502).json({ error: 'Could not load preview.' });
+    if (!res.headersSent) res.status(502).json({ error: 'Could not load preview.' });
   }
 });
 module.exports = router;

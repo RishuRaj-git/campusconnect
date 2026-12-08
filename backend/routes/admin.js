@@ -3,7 +3,7 @@ const User = require('../models/User');
 const Discussion = require('../models/Discussion');
 const PYQ = require('../models/PYQ');
 const { ChatMessage } = require('../models/Chat');
-const { authMiddleware } = require('../middleware/auth');
+const { authMiddleware, invalidateUserStatus } = require('../middleware/auth');
 const adminOnly = require('../middleware/admin');
 
 const router = express.Router();
@@ -27,10 +27,11 @@ router.get('/users', async (req, res) => {
 async function setBan(username, isBanned) {
   // Never let an admin ban another admin (or themselves) — that would let an
   // admin lock the whole moderation team out.
-  const target = await User.findOne({ username: String(username).slice(0, 20) }).select('username isAdmin');
+  const target = await User.findOne({ username: String(username).slice(0, 20) }).select('_id username isAdmin').lean();
   if (!target) return { status: 404, body: { error: 'User not found.' } };
   if (target.isAdmin) return { status: 400, body: { error: 'Admins cannot be banned.' } };
-  await User.updateOne({ username: target.username }, { isBanned });
+  await User.updateOne({ _id: target._id }, { isBanned });
+  invalidateUserStatus(target._id);
   return { status: 200, body: { username: target.username, isBanned } };
 }
 router.post('/users/:username/ban', async (req, res) => {

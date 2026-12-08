@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
@@ -43,23 +43,65 @@ export function AuthPage() {
   );
 }
 
-export function Home() {
+const HOME_FEATURES = [
+  { to: '/chat', icon: '💬', title: 'Live Chat', desc: 'Group room, online now', accent: 'from-indigo-500 to-sky-500' },
+  { to: '/discussions', icon: '❓', title: 'Campus Queries', desc: 'Ask, answer, upvote', accent: 'from-rose-500 to-amber-500' },
+  { to: '/pyq', icon: '📚', title: 'PYQ Bank', desc: 'Papers by branch & year', accent: 'from-amber-500 to-orange-500' },
+  { to: '/teachers', icon: '👩‍🏫', title: 'Teachers', desc: 'Ratings & teacher notes', accent: 'from-emerald-500 to-teal-500' },
+  { to: '/exams', icon: '⏳', title: 'Exams', desc: 'Countdowns & hurry mode', accent: 'from-sky-500 to-violet-500' },
+  { to: '/dms', icon: '✉️', title: 'DMs', desc: '1-on-1 messages & files', accent: 'from-purple-500 to-pink-500' }
+];
+
+export function Home({ onReplayIntro }) {
   usePageMeta({ title: 'Where your campus talks', description: 'CampusConnect: live chat, Q&A, PYQ bank, teacher ratings and exam countdowns for your campus.' });
   return (
     <div className="space-y-4">
-      <div className="text-center pt-6 pb-2 anim-fade-up">
-        <p className="text-xs uppercase tracking-[.35em] opacity-60 mb-2">Welcome to</p>
-        <h1><FluidWord size="hero" delay={0.1} /></h1>
-        <p className="opacity-70 mt-2 text-base sm:text-lg">Where your campus talks.</p>
-        <div className="flex flex-wrap justify-center gap-2 mt-4">
-          <Link to="/chat" className="btn-primary">Open Chat</Link>
-          <Link to="/pyq" className="btn-ghost">Browse PYQs</Link>
+      <section className="hero-stage px-6 py-10 sm:py-14 text-center anim-fade-up">
+        <div aria-hidden className="hero-mesh" />
+        <div className="relative z-10 max-w-2xl mx-auto">
+          <p
+            className="text-3xl sm:text-4xl text-brand-600 dark:text-accent-400 leading-none mb-1"
+            style={{ fontFamily: "'Caveat', cursive" }}
+          >
+            hello, welcome to
+          </p>
+          <h1><FluidWord size="hero" delay={0.1} /></h1>
+          <p className="text-slate-600 dark:text-slate-300 mt-3 text-base sm:text-lg max-w-xl mx-auto" style={{ textWrap: 'balance' }}>
+            Where your campus talks — live group chat, Q&amp;A threads, previous year papers, teacher ratings, and exam countdowns.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
+            <Link to="/chat" className="btn-primary px-6 py-2.5">Open Chat</Link>
+            <Link to="/pyq" className="btn-ghost px-5 py-2.5 bg-white/60 dark:bg-slate-900/60">Browse PYQs</Link>
+            {onReplayIntro && (
+              <button
+                type="button"
+                onClick={onReplayIntro}
+                className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-accent-400 px-3 py-2 transition-colors whitespace-nowrap"
+              >
+                ↻ Replay hello
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      </section>
       <ExamCountdown />
-      <div className="grid sm:grid-cols-2 gap-3">
-        {[['/chat', '💬 Live Chat', 'Group room, online now'], ['/discussions', '❓ Campus Queries', 'Ask, answer, upvote'], ['/pyq', '📚 PYQ Bank', 'Papers by branch/year'], ['/teachers', '👩‍🏫 Teachers', 'Ratings + teacher notes'], ['/exams', '⏳ Exams', 'Countdowns + hurry mode'], ['/dms', '✉️ DMs', '1-on-1 messages']].map(([to, t, d], i) => (
-          <Link key={to} to={to} className="card lift reveal" style={{ '--d': `${Math.min(i, 6) * 60}ms` }}><h3 className="font-bold">{t}</h3><p className="text-sm opacity-70">{d}</p></Link>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {HOME_FEATURES.map((f, i) => (
+          <Link
+            key={f.to}
+            to={f.to}
+            className="card lift reveal group flex items-center gap-3.5"
+            style={{ '--d': `${Math.min(i, 6) * 55}ms` }}
+          >
+            <span className={`w-11 h-11 rounded-xl bg-gradient-to-br ${f.accent} text-white text-xl grid place-items-center shrink-0 shadow-sm group-hover:scale-105 transition-transform`}>
+              {f.icon}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-display font-bold text-base truncate">{f.title}</h3>
+              <p className="text-sm opacity-70 truncate">{f.desc}</p>
+            </div>
+            <span aria-hidden className="text-slate-400 group-hover:text-brand-600 dark:group-hover:text-accent-400 group-hover:translate-x-0.5 transition-all">→</span>
+          </Link>
         ))}
       </div>
     </div>
@@ -105,24 +147,27 @@ export function Discussions() {
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState({});
   const [drafts, setDrafts] = useState({});
-  const load = async (reset = true) => {
+  const reqIdRef = useRef(0);
+  const load = async (reset = true, overrides = {}) => {
     const p = reset ? 1 : page + 1;
+    const q = overrides.search !== undefined ? overrides.search : search;
+    const s = overrides.sort !== undefined ? overrides.sort : sort;
+    const reqId = ++reqIdRef.current;
     setLoading(true);
     try {
-      const { data, headers } = await api.get('/discussions', { params: { search, sort, page: p, limit: 20 } });
+      const { data, headers } = await api.get('/discussions', { params: { search: q, sort: s, page: p, limit: 20 } });
+      if (reqId !== reqIdRef.current) return; // ignore stale response
       const total = parseInt(headers['x-total-count'] || '0', 10);
-      // Functional update avoids duplicating items when "Load more" is
-      // clicked twice before the previous request finishes.
       setPosts((prev) => (reset ? data : [...prev, ...data]));
       setPage(p);
       setHasMore(total > p * 20);
     } catch {
       // keep the list that is already on screen
     } finally {
-      setLoading(false);
+      if (reqId === reqIdRef.current) setLoading(false);
     }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(true); }, []);
   const create = async (e) => {
     e.preventDefault();
     try { await api.post('/discussions', { title, content }); setTitle(''); setContent(''); load(true); }
@@ -151,7 +196,7 @@ export function Discussions() {
       <h2 className="font-display font-bold text-2xl">❓ Campus Queries</h2>
       <div className="flex flex-wrap gap-2">
         <input className="input !w-auto flex-1 min-w-[160px]" placeholder="Search questions..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && load(true)} />
-        <select className="input !w-auto" value={sort} onChange={e => { setSort(e.target.value); }}>
+        <select className="input !w-auto" value={sort} onChange={e => { const next = e.target.value; setSort(next); load(true, { sort: next }); }}>
           <option value="latest">Latest</option>
           <option value="liked">Most liked</option>
         </select>

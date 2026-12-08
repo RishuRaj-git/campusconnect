@@ -4,20 +4,39 @@ const mongoose = require('mongoose');
 const path = require('path');
 const fs = require('fs');
 const PYQ = require('../models/PYQ');
-const { authMiddleware } = require('../middleware/auth');
+const { authMiddleware, optionalAuth } = require('../middleware/auth');
 const { escapeRegExp, toStr } = require('../utils/sanitize');
 const { actionRate } = require('../middleware/actionLimits');
 const { containsAbuse } = require('../utils/profanity');
+const { metaCache } = require('../utils/cache');
 const crypto = require('crypto');
 
 const router = express.Router();
+const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads');
+const VIEW_TOKEN_TTL_MS = 15 * 60 * 1000;
+
+function resolveUploadPath(fileUrl) {
+  const rel = String(fileUrl || '').replace(/^\/uploads\/?/, '');
+  const resolved = path.resolve(UPLOADS_ROOT, rel);
+  if (!resolved.startsWith(UPLOADS_ROOT + path.sep)) return null;
+  return resolved;
+}
+
+function isAllowedStorageUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    return u.protocol === 'https:' && u.hostname === 'res.cloudinary.com';
+  } catch {
+    return false;
+  }
+}
 
 // Short-lived view tokens: the in-app PDF iframe can't send an Authorization
-// header, so it gets a 60-second single-purpose token instead of the JWT.
+// header, so it gets a single-purpose token instead of the JWT.
 const viewTokens = new Map(); // token -> { pyqId, exp }
 function mintViewToken(pyqId) {
   const t = crypto.randomBytes(16).toString('hex');
-  viewTokens.set(t, { pyqId, exp: Date.now() + 60000 });
+  viewTokens.set(t, { pyqId, exp: Date.now() + VIEW_TOKEN_TTL_MS });
   if (viewTokens.size > 2000) {
     for (const [k, v] of viewTokens) if (v.exp < Date.now()) viewTokens.delete(k);
   }
@@ -30,29 +49,104 @@ function mimeFor(name = '') {
   return MIME[(m || [''])[0].toLowerCase()] || 'application/octet-stream';
 }
 
+const MAX_FILE_MB = Math.min(50, Math.max(1, Number(process.env.MAX_FILE_MB) || 15));
+const PYQ_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png']);
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_MB * 1024 * 1024 },
+  fileFilter: (req, file, cb) => PYQ_EXT.has(path.extname(file.originalname).toLowerCase()) ? cb(null, true) : cb(new Error('Only PDF/JPG/PNG')) });
+const { cloudinary, enabled: storageEnabled, uploadBuffer, destroyFile } = require('../utils/storage');
+
+async function fetchUpstreamFile(pyq) {
+  // Prefer rawUrl for PDFs: Cloudinary free accounts return 401 on `.pdf`-suffixed
+  // image delivery URLs, whereas extensionless raw URLs deliver the PDF bytes with 200.
+  const candidates = [];
+  if (pyq.rawUrl && isAllowedStorageUrl(pyq.rawUrl)) candidates.push(pyq.rawUrl);
+  if (pyq.fileUrl && pyq.fileUrl !== pyq.rawUrl && isAllowedStorageUrl(pyq.fileUrl)) {
+    candidates.push(pyq.fileUrl);
+  }
+
+  let lastErr = new Error('No valid storage URL');
+  for (const url of candidates) {
+    try {
+      const upstream = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      if (upstream.ok && upstream.body) return upstream;
+      lastErr = new Error('upstream ' + upstream.status);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  // Fallback for legacy Cloudinary PDFs whose unsigned delivery URL returns 401:
+  // ask Cloudinary's signed private_download_url API using our server credentials.
+  if (storageEnabled() && (pyq.rawPublicId || pyq.publicId)) {
+    const ext = path.extname(pyq.fileName || '').replace(/^\./, '').toLowerCase();
+    const fallbacks = [];
+    if (pyq.rawPublicId) {
+      fallbacks.push(cloudinary.utils.private_download_url(pyq.rawPublicId, '', {
+        resource_type: 'raw',
+        expires_at: Math.floor(Date.now() / 1000) + 120
+      }));
+    }
+    if (pyq.publicId) {
+      fallbacks.push(cloudinary.utils.private_download_url(pyq.publicId, ext || 'pdf', {
+        resource_type: pyq.resourceType || 'image',
+        expires_at: Math.floor(Date.now() / 1000) + 120
+      }));
+    }
+    for (const signedUrl of fallbacks) {
+      try {
+        const parsed = new URL(signedUrl);
+        if (parsed.protocol !== 'https:' || (parsed.hostname !== 'api.cloudinary.com' && parsed.hostname !== 'res.cloudinary.com')) {
+          continue;
+        }
+        const upstream = await fetch(signedUrl, { signal: AbortSignal.timeout(20000) });
+        if (upstream.ok && upstream.body) return upstream;
+        lastErr = new Error('signed upstream ' + upstream.status);
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+  }
+  throw lastErr;
+}
+
 router.post('/:id/view-token', authMiddleware, async (req, res) => {
-  const pyq = await PYQ.findById(req.params.id).select('_id fileUrl');
-  if (!pyq?.fileUrl) return res.status(404).json({ error: 'File not found.' });
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid paper ID.' });
+  const pyq = await PYQ.findById(req.params.id).select('_id fileUrl rawUrl').lean();
+  if (!pyq || (!pyq.fileUrl && !pyq.rawUrl)) return res.status(404).json({ error: 'File not found.' });
   res.json({ token: mintViewToken(pyq._id.toString()) });
 });
 
-// Streams the file with a correct inline Content-Type so the browser renders
-// PDFs natively (no client PDF engine, no CORS/CSP battles — same origin).
+// Streams the file with a correct inline/attachment Content-Type so the browser
+// renders PDFs natively (no client PDF engine, no CORS/CSP battles — same origin).
 router.get('/:id/view', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid paper ID.' });
   const v = viewTokens.get(String(req.query.t || ''));
   if (!v || v.exp < Date.now() || v.pyqId !== req.params.id) {
     return res.status(401).json({ error: 'View link expired. Reopen it.' });
   }
-  const pyq = await PYQ.findById(req.params.id);
-  if (!pyq?.fileUrl) return res.status(404).json({ error: 'File not found.' });
-  if (pyq.fileUrl.startsWith('/uploads')) {
-    return res.sendFile(path.join(__dirname, '..', pyq.fileUrl.replace('/uploads', 'uploads')));
+  const pyq = await PYQ.findById(req.params.id).select('fileUrl rawUrl fileName publicId rawPublicId resourceType').lean();
+  if (!pyq || (!pyq.fileUrl && !pyq.rawUrl)) return res.status(404).json({ error: 'File not found.' });
+  const safeName = (pyq.fileName || 'paper').replace(/["\r\n\\]/g, '_');
+  const isDownload = req.query.download === '1';
+
+  // Ensure the browser's built-in PDF viewer inside an iframe isn't blocked by
+  // Helmet's default `object-src 'none'` on this streamed document response.
+  res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'self' blob:; frame-ancestors *");
+
+  if (pyq.fileUrl && pyq.fileUrl.startsWith('/uploads')) {
+    const localPath = resolveUploadPath(pyq.fileUrl);
+    if (!localPath) return res.status(400).json({ error: 'Invalid file path.' });
+    res.setHeader('Content-Type', mimeFor(pyq.fileName));
+    res.setHeader('Content-Disposition', isDownload ? `attachment; filename="${safeName}"` : `inline; filename="${safeName}"`);
+    return res.sendFile(localPath);
+  }
+  if (!isAllowedStorageUrl(pyq.rawUrl) && !isAllowedStorageUrl(pyq.fileUrl)) {
+    return res.status(400).json({ error: 'Unsupported file source.' });
   }
   try {
-    const upstream = await fetch(pyq.fileUrl, { signal: AbortSignal.timeout(20000) });
-    if (!upstream.ok) throw new Error('upstream ' + upstream.status);
+    const upstream = await fetchUpstreamFile(pyq);
     res.setHeader('Content-Type', mimeFor(pyq.fileName));
-    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Content-Disposition', isDownload ? `attachment; filename="${safeName}"` : `inline; filename="${safeName}"`);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     const { Readable } = require('stream');
     const stream = Readable.fromWeb(upstream.body);
@@ -62,45 +156,62 @@ router.get('/:id/view', async (req, res) => {
     stream.pipe(res);
   } catch (e) {
     console.error('view stream failed:', e.message);
-    res.status(502).json({ error: 'Could not load preview.' });
+    if (!res.headersSent) res.status(502).json({ error: 'Could not load preview.' });
   }
 });
 
-const MAX_FILE_MB = Math.min(50, Math.max(1, Number(process.env.MAX_FILE_MB) || 15));
-const PYQ_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png']);
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_MB * 1024 * 1024 },
-  fileFilter: (req, file, cb) => PYQ_EXT.has(path.extname(file.originalname).toLowerCase()) ? cb(null, true) : cb(new Error('Only PDF/JPG/PNG')) });
-const { enabled: storageEnabled, uploadBuffer, destroyFile } = require('../utils/storage');
-
-router.get('/', async (req, res) => {
+router.get('/', optionalAuth, async (req, res) => {
   // Sanitise every filter: Express's query parser turns `?branch[$ne]=x`
   // into an object, which would otherwise reach Mongo as a query operator.
   const branch = toStr(req.query.branch, 80).trim();
   const subject = toStr(req.query.subject, 120).trim();
   const teacher = toStr(req.query.teacher, 60).trim();
-  const yearNum = Number(req.query.year);
+  const yearStr = toStr(req.query.year, 10).trim();
+  const q = toStr(req.query.q, 100).trim();
+  const mine = req.query.mine === '1' || req.query.mine === 'true';
+
+  if (mine && !req.user) {
+    res.set('X-Total-Count', '0');
+    return res.json([]);
+  }
+
   const f = {};
   if (branch) f.branch = branch;
   if (subject) f.subject = subject;
-  if (Number.isInteger(yearNum)) f.year = yearNum;
+  if (yearStr) {
+    const yearNum = Number(yearStr);
+    if (Number.isInteger(yearNum) && yearNum >= 1900 && yearNum <= 2100) f.year = yearNum;
+  }
   if (mongoose.isValidObjectId(teacher)) f.teacher = teacher;
+  if (mine && req.user) f.uploadedBy = req.user.id;
+  if (q) {
+    const rx = new RegExp(escapeRegExp(q), 'i');
+    f.$or = [{ title: rx }, { subject: rx }, { branch: rx }, { notes: rx }];
+  }
+
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
   const [total, items] = await Promise.all([
     PYQ.countDocuments(f),
     // Never expose storage URLs/public ids in the public listing — that would
     // let anyone bypass the login-gated /download and /view endpoints.
-    PYQ.find(f).sort({ year: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit)
+    PYQ.find(f).sort({ createdAt: -1, year: -1 }).skip((page - 1) * limit).limit(limit)
       .select('-fileUrl -publicId -rawPublicId -rawUrl -resourceType')
       .populate('uploadedBy', 'username').populate('teacher', 'name').lean()
   ]);
   res.set('X-Total-Count', String(total));
   res.json(items);
 });
+
 router.get('/meta', async (req, res) => {
+  const cached = metaCache.get('pyq:meta');
+  if (cached) return res.json(cached);
   const [branches, subjects, years] = await Promise.all([PYQ.distinct('branch'), PYQ.distinct('subject'), PYQ.distinct('year')]);
-  res.json({ branches: branches.sort(), subjects: subjects.sort(), years: years.sort((a, b) => b - a) });
+  const meta = { branches: branches.sort(), subjects: subjects.sort(), years: years.sort((a, b) => b - a) };
+  metaCache.set('pyq:meta', meta);
+  res.json(meta);
 });
+
 router.post('/upload', authMiddleware, actionRate('upload'), upload.single('file'), async (req, res) => {
   const branch = toStr(req.body.branch, 80).trim();
   const subject = toStr(req.body.subject, 120).trim();
@@ -132,18 +243,19 @@ router.post('/upload', authMiddleware, actionRate('upload'), upload.single('file
     try {
       const isPdf = path.extname(req.file.originalname).toLowerCase() === '.pdf';
       if (isPdf) {
-        // Dual-store: image copy renders pages (f_jpg,pg_N works), raw copy
-        // downloads bytes (this account 401s `.pdf`-suffixed delivery).
-        const [img, raw] = await Promise.all([
-          uploadBuffer(req.file.buffer, { filename: req.file.originalname, resourceType: 'auto' }),
-          uploadBuffer(req.file.buffer, { filename: req.file.originalname, resourceType: 'raw' })
-        ]);
-        fileUrl = img.url; publicId = img.publicId; resourceType = 'image';
-        rawPublicId = raw.publicId; rawUrl = raw.url;
-        pageCount = img.pages || 1;
+        // Upload PDFs as extensionless `raw` assets: Cloudinary serves the exact
+        // bytes cleanly (200) without `.pdf` ACL 401 blocks, and our `/view`
+        // endpoint streams them with `Content-Type: application/pdf`.
+        const raw = await uploadBuffer(req.file.buffer, { filename: req.file.originalname, resourceType: 'raw' });
+        fileUrl = raw.url;
+        rawUrl = raw.url;
+        publicId = raw.publicId;
+        rawPublicId = raw.publicId;
+        resourceType = 'raw';
+        pageCount = 1;
       } else {
         const up = await uploadBuffer(req.file.buffer, { filename: req.file.originalname, resourceType: 'auto' });
-        fileUrl = up.url; publicId = up.publicId; resourceType = up.resourceType; fileName = req.file.originalname;
+        fileUrl = up.url; publicId = up.publicId; resourceType = up.resourceType;
       }
       fileName = req.file.originalname;
     } catch (e) {
@@ -151,37 +263,53 @@ router.post('/upload', authMiddleware, actionRate('upload'), upload.single('file
       return res.status(500).json({ error: 'Upload to storage failed. Try again.' });
     }
   }
-  const pyq = await new PYQ({ branch, subject, year, semester: semesterNum ?? undefined, examType, title, notes, teacher,
-    fileUrl, fileName, publicId, resourceType, rawPublicId, rawUrl, pageCount, uploadedBy: req.user.id }).save();
-  res.status(201).json(pyq);
+  let pyq;
+  try {
+    pyq = await new PYQ({ branch, subject, year, semester: semesterNum ?? undefined, examType, title, notes, teacher,
+      fileUrl, fileName, publicId, resourceType, rawPublicId, rawUrl, pageCount, uploadedBy: req.user.id }).save();
+  } catch (err) {
+    // Clean up orphaned cloud uploads if DB save fails
+    if (publicId) destroyFile(publicId, resourceType).catch(() => {});
+    if (rawPublicId && rawPublicId !== publicId) destroyFile(rawPublicId, 'raw').catch(() => {});
+    throw err;
+  }
+  metaCache.delete('pyq:meta');
+  const created = await PYQ.findById(pyq._id)
+    .select('-fileUrl -publicId -rawPublicId -rawUrl -resourceType')
+    .populate('uploadedBy', 'username').populate('teacher', 'name').lean();
+  res.status(201).json(created);
 });
-// GET /api/pyq/:id/download — LOGIN REQUIRED. Counts the download, then
-// hands the client a URL to open (plain <a> links can't carry a JWT, so the
-// frontend fetches this with its token and opens the returned URL).
-// PDFs download via their raw copy (this account 401s `.pdf`-suffixed URLs).
+
+// GET /api/pyq/:id/download — LOGIN REQUIRED. Atomically counts the download,
+// then hands the client an authenticated same-origin stream URL.
 router.get('/:id/download', authMiddleware, async (req, res) => {
-  const pyq = await PYQ.findById(req.params.id);
-  if (!pyq?.fileUrl) return res.status(404).json({ error: 'File not found.' });
-  pyq.downloads += 1; // count only successful downloads, not 404s
-  await pyq.save();
-  res.json({ url: pyq.rawUrl || pyq.fileUrl, fileName: pyq.fileName });
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid paper ID.' });
+  const pyq = await PYQ.findOneAndUpdate(
+    { _id: req.params.id, $or: [{ fileUrl: { $exists: true, $ne: '' } }, { rawUrl: { $exists: true, $ne: '' } }] },
+    { $inc: { downloads: 1 } },
+    { new: true }
+  ).select('_id fileUrl rawUrl fileName').lean();
+  if (!pyq || (!pyq.fileUrl && !pyq.rawUrl)) return res.status(404).json({ error: 'File not found.' });
+  const token = mintViewToken(pyq._id.toString());
+  res.json({ url: `/api/pyq/${pyq._id}/view?t=${token}&download=1`, fileName: pyq.fileName });
 });
-// NOTE: the old /:id/pages endpoint was removed — it handed any logged-in user
-// a direct Cloudinary URL for the asset (bypassing the login-gated view/download
-// flow and the download counter). Previews now always stream via /:id/view.
+
 router.delete('/:id', authMiddleware, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid paper ID.' });
   const pyq = await PYQ.findById(req.params.id);
   if (!pyq) return res.status(404).json({ error: 'Not found.' });
-  const User = require('../models/User');
-  const me = await User.findById(req.user.id).select('isAdmin');
-  if (pyq.uploadedBy.toString() !== req.user.id && !me?.isAdmin) return res.status(403).json({ error: 'Not authorized.' });
+  if (pyq.uploadedBy.toString() !== req.user.id && !req.user.isAdmin) return res.status(403).json({ error: 'Not authorized.' });
   if (pyq.publicId) {
-    await destroyFile(pyq.publicId, pyq.resourceType); // Cloudinary file
-    if (pyq.rawPublicId) await destroyFile(pyq.rawPublicId, 'raw'); // download copy
+    await Promise.all([
+      destroyFile(pyq.publicId, pyq.resourceType),
+      pyq.rawPublicId && pyq.rawPublicId !== pyq.publicId ? destroyFile(pyq.rawPublicId, 'raw') : Promise.resolve()
+    ]);
   } else if (pyq.fileUrl && pyq.fileUrl.startsWith('/uploads')) {
-    fs.unlink(path.join(__dirname, '..', pyq.fileUrl.replace('/uploads', 'uploads')), () => {}); // legacy local file
+    const localPath = resolveUploadPath(pyq.fileUrl);
+    if (localPath) fs.unlink(localPath, () => {});
   }
   await pyq.deleteOne();
+  metaCache.delete('pyq:meta');
   res.json({ message: 'Deleted.' });
 });
 module.exports = router;

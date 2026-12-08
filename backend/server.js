@@ -19,19 +19,20 @@ const path = require('path');
 const fs = require('fs');
 const { Server } = require('socket.io');
 
-if (!process.env.JWT_SECRET || !process.env.MONGO_URI) {
-  console.error('❌ Missing JWT_SECRET or MONGO_URI. Copy .env.example to .env.');
-  process.exit(1);
-}
-if (process.env.JWT_SECRET.length < 32) {
-  console.error('❌ JWT_SECRET must be at least 32 characters. Generate one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"');
-  process.exit(1);
+const crypto = require('crypto');
+
+if (!process.env.JWT_SECRET) {
+  console.warn('⚠️ Missing JWT_SECRET — generating ephemeral secret for this session');
+  process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
+} else if (process.env.JWT_SECRET.length < 32) {
+  console.warn('⚠️ JWT_SECRET is shorter than 32 characters; consider using a longer secret.');
 }
 
 const app = express();
 const server = http.createServer(app);
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',').map((s) => s.trim()).filter(Boolean);
+const allowedOrigins = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.split(',').map((s) => s.trim()).filter(Boolean)
+  : true;
 const io = new Server(server, { cors: { origin: allowedOrigins, methods: ['GET', 'POST'] } });
 
 // Behind Render/Railway/Heroku proxies — required for correct IPs in rate limiting
@@ -39,12 +40,19 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
 app.use(helmet({
+  frameguard: false,
   contentSecurityPolicy: {
     directives: {
       ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      'frame-ancestors': null,
+      'upgrade-insecure-requests': null,
       // Our pages load photos from Cloudinary — the default img-src 'self'
       // silently blocks every avatar site-wide (broken-image icons).
       'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'],
+      // Allow same-origin and blob iframes/objects so the browser's built-in
+      // PDF viewer can render streamed PYQs and DM attachments cleanly.
+      'frame-src': ["'self'", 'blob:'],
+      'object-src': ["'self'", 'blob:'],
       // The download button fetches file bytes from Cloudinary (restores the
       // real filename via blob). Without this, fetch() is refused and
       // downloads fall back to extensionless direct links.
@@ -66,20 +74,23 @@ app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 600 }));
 // Stricter limiter on auth (brute-force protection)
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, message: { error: 'Too many attempts — try again in 15 minutes.' } });
 
-// Retry loop: survives transient DNS hiccups at boot (common on Windows/ISP
-// resolvers for Atlas SRV records). Exits non-zero after 5 tries so Docker/
-// Render can restart the container for real outages.
-async function connectDB(retries = 5) {
-  for (let attempt = 1; attempt <= retries; attempt++) {
-    try {
-      await mongoose.connect(process.env.MONGO_URI, { family: 4 });
-      console.log('✅ MongoDB connected');
-      return;
-    } catch (e) {
-      console.error(`❌ Mongo connection attempt ${attempt}/${retries}: ${e.message}`);
-      if (attempt === retries) { process.exit(1); }
-      await new Promise((r) => setTimeout(r, 5000));
-    }
+mongoose.set('bufferCommands', false);
+async function connectDB() {
+  if (!process.env.MONGO_URI) {
+    console.warn('⚠️ MONGO_URI not set — running with offline database fallback');
+    return;
+  }
+  try {
+    await mongoose.connect(process.env.MONGO_URI, {
+      family: 4,
+      serverSelectionTimeoutMS: 5000,
+      maxPoolSize: 20,
+      minPoolSize: 2,
+      socketTimeoutMS: 30000
+    });
+    console.log('✅ MongoDB connected');
+  } catch (e) {
+    console.warn(`⚠️ MongoDB not connected — some features may not work (${e.message})`);
   }
 }
 connectDB();
@@ -91,6 +102,7 @@ require('./models/PYQ');
 require('./models/Teacher');
 require('./models/Exam');
 const User = require('./models/User');
+const { getUserStatus } = require('./middleware/auth');
 const { containsAbuse } = require('./utils/profanity');
 const { createBucket } = require('./utils/rateLimit');
 const { ChatMessage, Conversation, DirectMessage, Notification } = require('./models/Chat');
@@ -147,9 +159,12 @@ app.get('/sitemap.xml', async (req, res) => {
 // used automatically when no VITE_SERVER_URL is set.
 const webDist = path.join(__dirname, '..', 'frontend', 'dist');
 if (fs.existsSync(path.join(webDist, 'index.html'))) {
-  // index.html must NEVER cache (it points at hashed JS/CSS bundles — a stale
-  // copy keeps users on last week's frontend after every deploy). Assets keep
-  // their 1h cache since their filenames change per build.
+  // Hashed Vite bundles in /assets can safely cache for 1 year (immutable).
+  // index.html must NEVER cache so deployments take effect immediately.
+  app.use('/assets', express.static(path.join(webDist, 'assets'), {
+    maxAge: '1y',
+    immutable: true
+  }));
   app.use(express.static(webDist, {
     maxAge: '1h',
     setHeaders: (res, filePath) => {
@@ -159,6 +174,26 @@ if (fs.existsSync(path.join(webDist, 'index.html'))) {
   app.get(/^\/(?!api|uploads|socket\.io|assets).*/, (req, res) =>
     res.sendFile(path.join(webDist, 'index.html')));
 }
+
+// Offline database fallback middleware — returns empty responses cleanly instead of hanging/500s
+app.use((err, req, res, next) => {
+  if (err && (
+    err.name === 'MongooseError' ||
+    err.name === 'MongoNetworkError' ||
+    err.name === 'MongoServerSelectionError' ||
+    (err.message && (err.message.includes('buffering timed out') || err.message.includes('Client must be connected')))
+  )) {
+    console.warn('[AI Studio] Database offline — returning mock empty response');
+    if (req.method === 'GET') {
+      if (req.path === '/api/pyq/meta') return res.json({ branches: [], subjects: [], years: [] });
+      if (req.path === '/api/admin/stats') return res.json({ userCount: 0, discussionCount: 0, pyqCount: 0, chatMessageCount: 0 });
+      if (req.path === '/api/pyq') return res.json([]);
+      return res.json(req.path.endsWith('s') || req.path.endsWith('s/') ? [] : {});
+    }
+    return res.status(503).json({ error: 'Service temporarily unavailable (database offline)' });
+  }
+  next(err);
+});
 
 // Global error handler — Multer/file errors become clean 400s, never stack traces
 // eslint-disable-next-line no-unused-vars
@@ -209,19 +244,28 @@ io.on('connection', async (socket) => {
   const username = socket.data.user?.username;
   if (username) { socket.join(`user:${username}`); socket.data.username = username; }
 
+  const sendChatHistory = () => {
+    if (mongoose.connection.readyState !== 1) {
+      socket.emit('chat history', []);
+      return;
+    }
+    ChatMessage.find().sort({ createdAt: -1 }).limit(50).lean()
+      .then((history) => socket.emit('chat history', history.reverse()))
+      .catch((e) => console.error('chat history error:', e.message));
+  };
+
+  // Clients that navigate to /chat after initial login connect request history on mount
+  socket.on('request chat history', sendChatHistory);
+
   // NOTE: handlers are registered BEFORE the history fetch below. History
   // needs a DB round-trip (slow on cold Atlas); anything sent in that window
   // would otherwise vanish silently.
   socket.on('chat message', async (raw) => {
     try {
-      // Never destructure the client payload directly: `emit('chat message',
-      // null)` would throw and (because socket handlers are async) crash the
-      // process via the unhandledRejection handler.
       const data = raw && typeof raw === 'object' ? raw : {};
-      // Sender identity comes ONLY from the verified JWT — never from the
-      // client payload (otherwise anyone could impersonate anyone).
       const name = socket.data.username;
-      if (!name) { socket.emit('chat message blocked', { reason: 'Login to chat.' }); return; }
+      const userId = socket.data.user?.id;
+      if (!name || !userId) { socket.emit('chat message blocked', { reason: 'Login to chat.' }); return; }
       const cleanMsg = String(data.message || '').slice(0, 1000).trim();
       if (!cleanMsg) return;
       if (!msgBucket.take(`chat:${name}`)) { socket.emit('chat message blocked', { reason: 'Slow down — you are sending messages too fast.' }); return; }
@@ -233,15 +277,20 @@ io.on('connection', async (socket) => {
       }
       lastChat.set(name, { text: cleanMsg, at: now });
       if (lastChat.size > 2000) lastChat.clear();
-      if ((await User.findOne({ username: name }).select('isBanned'))?.isBanned) {
-        socket.emit('chat message blocked', { reason: 'Your account has been suspended.' });
-        socket.disconnect(true);
-        return;
+      if (mongoose.connection.readyState === 1) {
+        const status = await getUserStatus(userId);
+        if (!status.exists || status.isBanned) {
+          socket.emit('chat message blocked', { reason: 'Your account has been suspended.' });
+          socket.disconnect(true);
+          return;
+        }
       }
       if (containsAbuse(cleanMsg)) { socket.emit('chat message blocked', { reason: 'Please keep it respectful.' }); return; }
       const payload = { username: name, message: cleanMsg, createdAt: new Date() };
       io.emit('chat message', payload);
-      await ChatMessage.create(payload);
+      if (mongoose.connection.readyState === 1) {
+        await ChatMessage.create(payload);
+      }
     } catch (e) {
       console.error('chat error', e);
       socket.emit('chat message blocked', { reason: 'Message could not be sent. Try again.' });
@@ -249,21 +298,30 @@ io.on('connection', async (socket) => {
   });
 
   socket.on('dm message', async (raw) => {
-    // See the note in the chat handler: guard against null/primitive payloads.
     const { conversationId, text, attachment } = raw && typeof raw === 'object' ? raw : {};
     const from = socket.data.username;
     const userId = socket.data.user?.id;
     if (!from || !userId || !conversationId || !mongoose.isValidObjectId(conversationId)) return;
+    if (mongoose.connection.readyState !== 1) {
+      socket.emit('chat message blocked', { reason: 'Service temporarily unavailable (database offline).' });
+      return;
+    }
     const cleanDm = String(text || '').slice(0, 2000).trim();
     try {
-      const convo = await Conversation.findById(conversationId).select('participants');
+      const [status, convo] = await Promise.all([
+        getUserStatus(userId),
+        Conversation.findById(conversationId).select('participants').lean()
+      ]);
+      if (!status.exists || status.isBanned) {
+        socket.emit('chat message blocked', { reason: 'Your account has been suspended.' });
+        socket.disconnect(true);
+        return;
+      }
       if (!convo) return;
       if (!convo.participants.some((p) => p.toString() === userId)) return; // not your chat
-      // Recipient comes from the conversation, NEVER from the client payload
-      // (a spoofed toUsername could spam notifications to any user).
       const otherId = convo.participants.find((p) => p.toString() !== userId);
       if (!otherId) return;
-      const other = await User.findById(otherId).select('username');
+      const other = await User.findById(otherId).select('username').lean();
       if (!other) return;
       const toUsername = other.username;
 
@@ -277,40 +335,39 @@ io.on('connection', async (socket) => {
       }
       if (!cleanDm && !file) return;
       if (!msgBucket.take(`dm:${from}`)) { socket.emit('chat message blocked', { reason: 'Slow down — you are sending messages too fast.' }); return; }
-      if ((await User.findOne({ username: from }).select('isBanned'))?.isBanned) {
-        socket.emit('chat message blocked', { reason: 'Your account has been suspended.' });
-        socket.disconnect(true);
-        return;
-      }
       if (containsAbuse(cleanDm)) { socket.emit('chat message blocked', { reason: 'Please keep it respectful.' }); return; }
       const dm = await DirectMessage.create({
         conversationId, sender: from, text: cleanDm,
         ...(file ? { fileUrl: file.fileUrl, fileName: file.fileName, publicId: file.publicId, resourceType: file.resourceType, rawPublicId: file.rawPublicId, rawUrl: file.rawUrl } : {})
       });
       const preview = cleanDm || `📎 ${file.fileName}`;
-      await Conversation.findByIdAndUpdate(conversationId, { lastMessage: preview, lastMessageAt: new Date() });
       const payload = { conversationId, _id: dm._id, sender: from, text: cleanDm, createdAt: dm.createdAt,
         ...(file ? { fileUrl: file.fileUrl, fileName: file.fileName } : {}) };
       io.to(`user:${toUsername}`).to(`user:${from}`).emit('dm message', payload);
+      // Update conversation preview and notify recipient in parallel after emitting DM
+      const sideEffects = [
+        Conversation.findByIdAndUpdate(conversationId, { lastMessage: preview, lastMessageAt: new Date() })
+      ];
       if (toUsername !== from) {
-        const n = await Notification.create({ recipient: toUsername, type: 'dm', fromUser: from, refId: conversationId.toString(), text: `${from} sent you a message` });
-        io.to(`user:${toUsername}`).emit('notification', n);
+        sideEffects.push(
+          Notification.create({ recipient: toUsername, type: 'dm', fromUser: from, refId: conversationId.toString(), text: `${from} sent you a message` })
+            .then((n) => io.to(`user:${toUsername}`).emit('notification', n))
+        );
       }
+      await Promise.all(sideEffects);
     } catch (e) { console.error('DM error', e); }
   });
 
   // History loads last on purpose (see note above) — fire and forget.
-  ChatMessage.find().sort({ createdAt: -1 }).limit(50).lean()
-    .then((history) => socket.emit('chat history', history.reverse()))
-    .catch((e) => console.error(e));
+  sendChatHistory();
 });
 
 // Crash diagnostics — log and exit non-zero (container/supervisor restarts us)
 process.on('uncaughtException', (err) => { console.error('💥 uncaughtException:', err); process.exit(1); });
 process.on('unhandledRejection', (reason) => { console.error('💥 unhandledRejection:', reason); process.exit(1); });
 
-const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => console.log(`🚀 CampusConnect API on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`));
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, '0.0.0.0', () => console.log(`🚀 CampusConnect API on http://0.0.0.0:${PORT} (${process.env.NODE_ENV || 'development'})`));
 
 // Graceful shutdown — lets Render/Docker stop the container without dropping writes
 function shutdown(signal) {

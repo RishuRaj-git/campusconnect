@@ -7,6 +7,7 @@ const adminOnly = require('../middleware/admin');
 const { containsAbuse } = require('../utils/profanity');
 const { escapeRegExp, toStr } = require('../utils/sanitize');
 const { actionRate } = require('../middleware/actionLimits');
+const { metaCache } = require('../utils/cache');
 
 const router = express.Router();
 
@@ -43,22 +44,29 @@ router.get('/', async (req, res) => {
   const q = toStr(req.query.q, 100).trim();
   const dept = toStr(req.query.dept, 50).trim();
   const filter = {};
-  if (q) filter.$text = { $search: q };
+  if (q) {
+    const rx = new RegExp(escapeRegExp(q), 'i');
+    filter.$or = [{ name: rx }, { department: rx }, { subjects: rx }];
+  }
   if (dept) filter.department = new RegExp(`^${escapeRegExp(dept)}$`, 'i');
   const { limit, skip } = pageParams(req, 20, 100);
   const [total, items] = await Promise.all([
     Teacher.countDocuments(filter),
-    Teacher.find(filter, q ? { score: { $meta: 'textScore' } } : {})
-      .sort(q ? { score: { $meta: 'textScore' } } : { avgOverall: -1, ratingCount: -1 })
+    Teacher.find(filter)
+      .sort({ avgOverall: -1, ratingCount: -1, name: 1 })
       .skip(skip).limit(limit).lean()
   ]);
   res.set('X-Total-Count', String(total));
   res.json(items);
 });
 
-// GET /api/teachers/departments — for filter dropdowns
+// GET /api/teachers/departments — for filter dropdowns (cached 30s)
 router.get('/departments', async (req, res) => {
-  res.json((await Teacher.distinct('department')).filter(Boolean).sort());
+  const cached = metaCache.get('teacher:departments');
+  if (cached) return res.json(cached);
+  const depts = (await Teacher.distinct('department')).filter(Boolean).sort();
+  metaCache.set('teacher:departments', depts);
+  res.json(depts);
 });
 
 // Admin moderation queue — MUST be defined before /:id
@@ -89,11 +97,13 @@ router.post('/', authMiddleware, actionRate('light'), async (req, res) => {
     bio,
     addedBy: req.user.id
   }).save();
+  metaCache.delete('teacher:departments');
   res.status(201).json(t);
 });
 
 // GET /api/teachers/:id — profile + aggregates + visible reviews + their notes
 router.get('/:id', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Teacher not found.' });
   const t = await Teacher.findById(req.params.id).lean();
   if (!t) return res.status(404).json({ error: 'Teacher not found.' });
   const agg = await Rating.aggregate([
@@ -160,11 +170,15 @@ router.post('/ratings/:ratingId/visibility', authMiddleware, adminOnly, async (r
 
 // DELETE /api/teachers/:id — admin only (removes teacher + their ratings)
 router.delete('/:id', authMiddleware, adminOnly, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Teacher not found.' });
   const t = await Teacher.findById(req.params.id);
   if (!t) return res.status(404).json({ error: 'Teacher not found.' });
-  await Rating.deleteMany({ teacher: t._id });
-  await PYQ.updateMany({ teacher: t._id }, { $unset: { teacher: 1 } }); // keep notes, drop dangling ref
-  await t.deleteOne();
+  await Promise.all([
+    Rating.deleteMany({ teacher: t._id }),
+    PYQ.updateMany({ teacher: t._id }, { $unset: { teacher: 1 } }), // keep notes, drop dangling ref
+    t.deleteOne()
+  ]);
+  metaCache.delete('teacher:departments');
   res.json({ message: 'Teacher removed.' });
 });
 
