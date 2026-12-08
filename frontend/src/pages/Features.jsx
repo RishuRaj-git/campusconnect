@@ -19,12 +19,12 @@ function Bubble({ mine, time, name, nameHref, children }) {
         {name && (
           <Link to={nameHref} className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 link-anim mb-0.5 ml-1">{name}</Link>
         )}
-        <button
+        <div
           onClick={() => setShow(!show)}
-          className={`px-4 py-2 rounded-3xl text-[15px] text-left break-words leading-snug active:scale-[.98] transition-transform ${mine ? 'bg-gradient-to-br from-violet-600 to-purple-600 text-white rounded-br-lg shadow-sm shadow-purple-900/20' : 'bg-slate-200 dark:bg-slate-800 rounded-bl-lg'}`}
+          className={`px-4 py-2 rounded-3xl text-[15px] text-left break-words leading-snug cursor-pointer active:scale-[.98] transition-transform ${mine ? 'bg-gradient-to-br from-violet-600 to-purple-600 text-white rounded-br-lg shadow-sm shadow-purple-900/20' : 'bg-slate-200 dark:bg-slate-800 rounded-bl-lg'}`}
         >
           {children}
-        </button>
+        </div>
         {show && time && <span className="text-[10px] opacity-50 mt-0.5 anim-fade-in">{time}</span>}
       </div>
     </div>
@@ -254,8 +254,8 @@ export function DMs() {
                 <div key={m._id || i} className={grouped ? 'mt-1' : 'mt-3 first:mt-0'}>
                   <Bubble mine={mine} time={m.createdAt ? fmtTime(m.createdAt) : ''}>
                     {m.fileUrl && (isImg
-                      ? <img src={absUrl(m.fileUrl)} alt={m.fileName} className="rounded-xl max-h-56 object-cover cursor-pointer" onClick={() => openViewer(m)} loading="lazy" />
-                      : <button onClick={() => openViewer(m)} className="flex items-center gap-2 text-left hover:opacity-80">
+                      ? <img src={absUrl(m.fileUrl)} alt={m.fileName} className="rounded-xl max-h-56 object-cover cursor-pointer" onClick={(e) => { e.stopPropagation(); openViewer(m); }} loading="lazy" />
+                      : <button type="button" onClick={(e) => { e.stopPropagation(); openViewer(m); }} className="flex items-center gap-2 text-left hover:opacity-80">
                           <span className="text-xl">📄</span>
                           <span><span className="block font-semibold text-[13px] break-all">{m.fileName}</span><span className="block text-[11px] opacity-70 underline">{fileKind(m.fileName) === 'pdf' ? 'Tap to read 👁' : 'Tap to open 👁'}</span></span>
                         </button>)}

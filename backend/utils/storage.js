@@ -58,4 +58,89 @@ async function destroyFile(publicId, resourceType) {
   console.error('Cloudinary destroy failed for', publicId);
 }
 
-module.exports = { cloudinary, enabled, uploadBuffer, destroyFile };
+function isAllowedStorageUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    return u.protocol === 'https:' && u.hostname === 'res.cloudinary.com';
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedCloudinarySignedUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    return u.protocol === 'https:' && (u.hostname === 'res.cloudinary.com' || u.hostname === 'api.cloudinary.com');
+  } catch {
+    return false;
+  }
+}
+
+// Fetches a stored Cloudinary asset with automatic fallbacks for Cloudinary's
+// `.pdf` ACL quirk: tries extensionless rawUrl first, then fileUrl, then
+// server-signed Cloudinary download URLs for legacy PDFs.
+async function fetchCloudinaryAsset({ fileUrl, rawUrl, publicId, rawPublicId, resourceType, fileName } = {}) {
+  const candidates = [];
+  if (rawUrl && isAllowedStorageUrl(rawUrl)) candidates.push(rawUrl);
+  if (fileUrl && fileUrl !== rawUrl && isAllowedStorageUrl(fileUrl)) candidates.push(fileUrl);
+
+  let lastErr = new Error('No valid storage URL');
+  for (const url of candidates) {
+    try {
+      const upstream = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      if (upstream.ok && upstream.body) return upstream;
+      lastErr = new Error(`upstream ${upstream.status}`);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  if (enabled() && (rawPublicId || publicId)) {
+    const path = require('path');
+    const ext = path.extname(fileName || '').replace(/^\./, '').toLowerCase();
+    const expiresAt = Math.floor(Date.now() / 1000) + 180;
+    const fallbacks = [];
+
+    if (rawPublicId) {
+      fallbacks.push(cloudinary.utils.private_download_url(rawPublicId, '', {
+        resource_type: 'raw',
+        type: 'upload',
+        expires_at: expiresAt
+      }));
+      fallbacks.push(cloudinary.url(rawPublicId, {
+        resource_type: 'raw',
+        type: 'upload',
+        sign_url: true,
+        secure: true
+      }));
+    }
+    if (publicId) {
+      const rType = resourceType || 'image';
+      fallbacks.push(cloudinary.utils.private_download_url(publicId, rType === 'raw' ? '' : (ext || 'pdf'), {
+        resource_type: rType,
+        type: 'upload',
+        expires_at: expiresAt
+      }));
+      fallbacks.push(cloudinary.url(publicId, {
+        resource_type: rType,
+        type: 'upload',
+        sign_url: true,
+        secure: true
+      }));
+    }
+
+    for (const signedUrl of fallbacks) {
+      if (!isAllowedCloudinarySignedUrl(signedUrl)) continue;
+      try {
+        const upstream = await fetch(signedUrl, { signal: AbortSignal.timeout(20000) });
+        if (upstream.ok && upstream.body) return upstream;
+        lastErr = new Error(`signed upstream ${upstream.status}`);
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+  }
+  throw lastErr;
+}
+
+module.exports = { cloudinary, enabled, uploadBuffer, destroyFile, isAllowedStorageUrl, fetchCloudinaryAsset };

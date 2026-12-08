@@ -7,7 +7,7 @@ const { authMiddleware } = require('../middleware/auth');
 const { actionRate } = require('../middleware/actionLimits');
 const { containsAbuse } = require('../utils/profanity');
 const { toStr } = require('../utils/sanitize');
-const { enabled: storageEnabled, uploadBuffer } = require('../utils/storage');
+const { enabled: storageEnabled, uploadBuffer, isAllowedStorageUrl, fetchCloudinaryAsset } = require('../utils/storage');
 const crypto = require('crypto');
 
 // Same short-lived view-token pattern as PYQs (see routes/pyq.js).
@@ -92,14 +92,21 @@ router.post('/upload', authMiddleware, actionRate('upload'), upload.single('file
   if (!storageEnabled()) return res.status(500).json({ error: 'File storage is not configured.' });
   const ext = path.extname(req.file.originalname).toLowerCase();
   try {
-    const first = await uploadBuffer(req.file.buffer, { folder: 'campusconnect/dm', filename: req.file.originalname, resourceType: 'auto' });
-    const info = { fileUrl: first.url, fileName: req.file.originalname, publicId: first.publicId, resourceType: first.resourceType };
+    let info;
     if (ext === '.pdf') {
-      // Dual-store like PYQs: image copy renders pages, raw copy downloads
-      // (this account 401s `.pdf`-suffixed delivery URLs).
+      // Upload PDFs as extensionless `raw` assets to avoid Cloudinary's `.pdf` ACL 401s.
       const raw = await uploadBuffer(req.file.buffer, { folder: 'campusconnect/dm', filename: req.file.originalname, resourceType: 'raw' });
-      info.rawPublicId = raw.publicId;
-      info.rawUrl = raw.url;
+      info = {
+        fileUrl: raw.url,
+        rawUrl: raw.url,
+        fileName: req.file.originalname,
+        publicId: raw.publicId,
+        rawPublicId: raw.publicId,
+        resourceType: 'raw'
+      };
+    } else {
+      const first = await uploadBuffer(req.file.buffer, { folder: 'campusconnect/dm', filename: req.file.originalname, resourceType: 'auto' });
+      info = { fileUrl: first.url, fileName: req.file.originalname, publicId: first.publicId, resourceType: first.resourceType };
     }
     registerUpload(info, req.user.username);
     res.json(info);
@@ -129,30 +136,26 @@ router.get('/attachments/:msgId/view', async (req, res) => {
   if (!v || v.exp < Date.now() || v.msgId !== req.params.msgId) {
     return res.status(401).json({ error: 'View link expired. Reopen it.' });
   }
-  const m = await DirectMessage.findById(req.params.msgId).select('conversationId fileUrl rawUrl fileName').lean();
-  if (!m?.fileUrl) return res.status(404).json({ error: 'No attachment.' });
+  const m = await DirectMessage.findById(req.params.msgId).select('conversationId fileUrl rawUrl fileName publicId rawPublicId resourceType').lean();
+  if (!m || (!m.fileUrl && !m.rawUrl)) return res.status(404).json({ error: 'No attachment.' });
   const convo = await Conversation.findById(m.conversationId).select('participants').lean();
   if (!convo || !convo.participants.some((p) => p.toString() === v.userId)) {
     return res.status(403).json({ error: 'Not part of this conversation.' });
   }
-  const sourceUrl = m.rawUrl || m.fileUrl;
-  try {
-    const parsed = new URL(sourceUrl);
-    if (parsed.protocol !== 'https:' || parsed.hostname !== 'res.cloudinary.com') {
-      return res.status(400).json({ error: 'Unsupported attachment source.' });
-    }
-  } catch {
-    return res.status(400).json({ error: 'Invalid attachment URL.' });
+  if (!isAllowedStorageUrl(m.rawUrl) && !isAllowedStorageUrl(m.fileUrl)) {
+    return res.status(400).json({ error: 'Unsupported attachment source.' });
   }
   try {
-    const upstream = await fetch(sourceUrl, { signal: AbortSignal.timeout(20000) });
-    if (!upstream.ok) throw new Error('upstream ' + upstream.status);
+    const upstream = await fetchCloudinaryAsset(m);
     const ext = (m.fileName || '').match(/\.[a-zA-Z0-9]{2,5}$/);
     const safeName = (m.fileName || 'download').replace(/["\r\n\\]/g, '_');
     res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'self' blob:; frame-ancestors *");
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('Content-Type', DM_MIME[(ext || [''])[0].toLowerCase()] || 'application/octet-stream');
     res.setHeader('Content-Disposition', req.query.download === '1' ? `attachment; filename="${safeName}"` : `inline; filename="${safeName}"`);
     res.setHeader('Cache-Control', 'private, max-age=3600');
+    const len = upstream.headers.get('content-length');
+    if (len) res.setHeader('Content-Length', len);
     const { Readable } = require('stream');
     const stream = Readable.fromWeb(upstream.body);
     stream.on('error', (err) => { console.error('dm view stream error:', err.message); res.destroy(err); });

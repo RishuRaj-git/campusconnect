@@ -22,15 +22,6 @@ function resolveUploadPath(fileUrl) {
   return resolved;
 }
 
-function isAllowedStorageUrl(rawUrl) {
-  try {
-    const u = new URL(rawUrl);
-    return u.protocol === 'https:' && u.hostname === 'res.cloudinary.com';
-  } catch {
-    return false;
-  }
-}
-
 // Short-lived view tokens: the in-app PDF iframe can't send an Authorization
 // header, so it gets a single-purpose token instead of the JWT.
 const viewTokens = new Map(); // token -> { pyqId, exp }
@@ -53,61 +44,7 @@ const MAX_FILE_MB = Math.min(50, Math.max(1, Number(process.env.MAX_FILE_MB) || 
 const PYQ_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png']);
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_MB * 1024 * 1024 },
   fileFilter: (req, file, cb) => PYQ_EXT.has(path.extname(file.originalname).toLowerCase()) ? cb(null, true) : cb(new Error('Only PDF/JPG/PNG')) });
-const { cloudinary, enabled: storageEnabled, uploadBuffer, destroyFile } = require('../utils/storage');
-
-async function fetchUpstreamFile(pyq) {
-  // Prefer rawUrl for PDFs: Cloudinary free accounts return 401 on `.pdf`-suffixed
-  // image delivery URLs, whereas extensionless raw URLs deliver the PDF bytes with 200.
-  const candidates = [];
-  if (pyq.rawUrl && isAllowedStorageUrl(pyq.rawUrl)) candidates.push(pyq.rawUrl);
-  if (pyq.fileUrl && pyq.fileUrl !== pyq.rawUrl && isAllowedStorageUrl(pyq.fileUrl)) {
-    candidates.push(pyq.fileUrl);
-  }
-
-  let lastErr = new Error('No valid storage URL');
-  for (const url of candidates) {
-    try {
-      const upstream = await fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (upstream.ok && upstream.body) return upstream;
-      lastErr = new Error('upstream ' + upstream.status);
-    } catch (err) {
-      lastErr = err;
-    }
-  }
-
-  // Fallback for legacy Cloudinary PDFs whose unsigned delivery URL returns 401:
-  // ask Cloudinary's signed private_download_url API using our server credentials.
-  if (storageEnabled() && (pyq.rawPublicId || pyq.publicId)) {
-    const ext = path.extname(pyq.fileName || '').replace(/^\./, '').toLowerCase();
-    const fallbacks = [];
-    if (pyq.rawPublicId) {
-      fallbacks.push(cloudinary.utils.private_download_url(pyq.rawPublicId, '', {
-        resource_type: 'raw',
-        expires_at: Math.floor(Date.now() / 1000) + 120
-      }));
-    }
-    if (pyq.publicId) {
-      fallbacks.push(cloudinary.utils.private_download_url(pyq.publicId, ext || 'pdf', {
-        resource_type: pyq.resourceType || 'image',
-        expires_at: Math.floor(Date.now() / 1000) + 120
-      }));
-    }
-    for (const signedUrl of fallbacks) {
-      try {
-        const parsed = new URL(signedUrl);
-        if (parsed.protocol !== 'https:' || (parsed.hostname !== 'api.cloudinary.com' && parsed.hostname !== 'res.cloudinary.com')) {
-          continue;
-        }
-        const upstream = await fetch(signedUrl, { signal: AbortSignal.timeout(20000) });
-        if (upstream.ok && upstream.body) return upstream;
-        lastErr = new Error('signed upstream ' + upstream.status);
-      } catch (err) {
-        lastErr = err;
-      }
-    }
-  }
-  throw lastErr;
-}
+const { enabled: storageEnabled, uploadBuffer, destroyFile, isAllowedStorageUrl, fetchCloudinaryAsset } = require('../utils/storage');
 
 router.post('/:id/view-token', authMiddleware, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid paper ID.' });
@@ -117,7 +54,7 @@ router.post('/:id/view-token', authMiddleware, async (req, res) => {
 });
 
 // Streams the file with a correct inline/attachment Content-Type so the browser
-// renders PDFs natively (no client PDF engine, no CORS/CSP battles — same origin).
+// or pdf.js renders PDFs cleanly across desktop and mobile without Cloudinary 401s.
 router.get('/:id/view', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid paper ID.' });
   const v = viewTokens.get(String(req.query.t || ''));
@@ -129,9 +66,9 @@ router.get('/:id/view', async (req, res) => {
   const safeName = (pyq.fileName || 'paper').replace(/["\r\n\\]/g, '_');
   const isDownload = req.query.download === '1';
 
-  // Ensure the browser's built-in PDF viewer inside an iframe isn't blocked by
-  // Helmet's default `object-src 'none'` on this streamed document response.
+  // Ensure neither mobile Chrome's PDF viewer nor pdf.js fetch is blocked by CSP/CORP.
   res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'self' blob:; frame-ancestors *");
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 
   if (pyq.fileUrl && pyq.fileUrl.startsWith('/uploads')) {
     const localPath = resolveUploadPath(pyq.fileUrl);
@@ -144,10 +81,12 @@ router.get('/:id/view', async (req, res) => {
     return res.status(400).json({ error: 'Unsupported file source.' });
   }
   try {
-    const upstream = await fetchUpstreamFile(pyq);
+    const upstream = await fetchCloudinaryAsset(pyq);
     res.setHeader('Content-Type', mimeFor(pyq.fileName));
     res.setHeader('Content-Disposition', isDownload ? `attachment; filename="${safeName}"` : `inline; filename="${safeName}"`);
     res.setHeader('Cache-Control', 'private, max-age=3600');
+    const len = upstream.headers.get('content-length');
+    if (len) res.setHeader('Content-Length', len);
     const { Readable } = require('stream');
     const stream = Readable.fromWeb(upstream.body);
     // Without an error listener a mid-stream upstream failure becomes an

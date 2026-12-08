@@ -131,34 +131,34 @@ export default function Navbar() {
   const { user, logout, isAdmin } = useAuth();
   const nav = useNavigate();
   return (
-    <header className="sticky top-0 z-20 px-3 pt-3">
-      <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
-        <Link to="/" className="brand-mark font-display font-bold text-lg sm:text-xl tracking-tight shrink-0">
+    <header className="sticky top-0 z-40 px-3 pt-3">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+        <Link to="/" className="brand-mark font-display font-bold text-base sm:text-xl tracking-tight shrink-0">
           🟣 Campus<span className="text-brand-600 dark:text-accent-400">Connect</span>
         </Link>
         {/* Desktop: floating Apple-style pill */}
-        <nav className="nav-pill hidden md:flex items-center gap-0.5 px-1.5 py-1.5">
+        <nav className="nav-pill hidden md:flex items-center gap-0.5 px-1.5 py-1.5 min-w-0 overflow-x-auto">
           {tabs.map(t => (
-            <NavLink key={t.to} to={t.to} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-              <svg {...iconProps} className="w-4 h-4">{t.icon}</svg>{t.label}
+            <NavLink key={t.to} to={t.to} className={({ isActive }) => `nav-link shrink-0${isActive ? ' active' : ''}`}>
+              <svg {...iconProps} className="w-4 h-4 shrink-0">{t.icon}</svg>{t.label}
             </NavLink>
           ))}
           {isAdmin && (
-            <NavLink to="/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-              <svg {...iconProps} className="w-4 h-4"><path d="M12 3l2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1Z" /></svg>Admin
+            <NavLink to="/admin" className={({ isActive }) => `nav-link shrink-0${isActive ? ' active' : ''}`}>
+              <svg {...iconProps} className="w-4 h-4 shrink-0"><path d="M12 3l2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1Z" /></svg>Admin
             </NavLink>
           )}
         </nav>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Notifications />
           <ThemeToggle />
           {user ? (
             <>
-              <span className="hidden lg:inline text-sm">Hi, <b>{user}</b></span>
-              <button className="btn-ghost !py-1.5 text-sm" onClick={() => { logout(); nav('/'); }}>Logout</button>
+              <span className="hidden 2xl:inline text-sm max-w-[8rem] truncate">Hi, <b>{user}</b></span>
+              <button className="btn-ghost !px-2.5 sm:!px-3.5 !py-1.5 text-xs sm:text-sm shrink-0" onClick={() => { logout(); nav('/'); }}>Logout</button>
             </>
           ) : (
-            <Link to="/auth" className="btn-primary !py-1.5 text-sm">Login</Link>
+            <Link to="/auth" className="btn-primary !px-3 sm:!px-4 !py-1.5 text-xs sm:text-sm shrink-0">Login</Link>
           )}
         </div>
       </div>

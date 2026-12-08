@@ -49,10 +49,11 @@ app.use(helmet({
       // Our pages load photos from Cloudinary — the default img-src 'self'
       // silently blocks every avatar site-wide (broken-image icons).
       'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'],
-      // Allow same-origin and blob iframes/objects so the browser's built-in
-      // PDF viewer can render streamed PYQs and DM attachments cleanly.
+      // Allow same-origin and blob iframes/objects/workers so both native and
+      // pdf.js viewers render streamed PYQs and DM attachments cleanly.
       'frame-src': ["'self'", 'blob:'],
       'object-src': ["'self'", 'blob:'],
+      'worker-src': ["'self'", 'blob:'],
       // The download button fetches file bytes from Cloudinary (restores the
       // real filename via blob). Without this, fetch() is refused and
       // downloads fall back to extensionless direct links.
