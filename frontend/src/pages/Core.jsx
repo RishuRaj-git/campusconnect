@@ -44,39 +44,51 @@ export function AuthPage() {
 }
 
 const HOME_FEATURES = [
-  { to: '/chat', icon: '💬', title: 'Live Chat', desc: 'Group room, online now', accent: 'from-indigo-500 to-sky-500' },
-  { to: '/discussions', icon: '❓', title: 'Campus Queries', desc: 'Ask, answer, upvote', accent: 'from-rose-500 to-amber-500' },
-  { to: '/pyq', icon: '📚', title: 'PYQ Bank', desc: 'Papers by branch & year', accent: 'from-amber-500 to-orange-500' },
-  { to: '/teachers', icon: '👩‍🏫', title: 'Teachers', desc: 'Ratings & teacher notes', accent: 'from-emerald-500 to-teal-500' },
-  { to: '/exams', icon: '⏳', title: 'Exams', desc: 'Countdowns & hurry mode', accent: 'from-sky-500 to-violet-500' },
-  { to: '/dms', icon: '✉️', title: 'DMs', desc: '1-on-1 messages & files', accent: 'from-purple-500 to-pink-500' }
+  { to: '/chat', icon: '💬', title: 'Live Chat', desc: 'Group room, online now', grad: 'from-indigo-500/20 to-violet-500/20 border-indigo-400/30' },
+  { to: '/discussions', icon: '❓', title: 'Campus Queries', desc: 'Ask, answer, upvote', grad: 'from-pink-500/20 to-rose-500/20 border-pink-400/30' },
+  { to: '/pyq', icon: '📚', title: 'PYQ Bank', desc: 'Papers by branch & year', grad: 'from-amber-500/20 to-orange-500/20 border-amber-400/30' },
+  { to: '/teachers', icon: '👩‍🏫', title: 'Teachers', desc: 'Ratings & teacher notes', grad: 'from-emerald-500/20 to-teal-500/20 border-emerald-400/30' },
+  { to: '/exams', icon: '⏳', title: 'Exams', desc: 'Countdowns & hurry mode', grad: 'from-sky-500/20 to-cyan-500/20 border-sky-400/30' },
+  { to: '/dms', icon: '✉️', title: 'DMs', desc: '1-on-1 messages & files', grad: 'from-fuchsia-500/20 to-purple-500/20 border-fuchsia-400/30' }
 ];
 
 export function Home({ onReplayIntro }) {
   usePageMeta({ title: 'Where your campus talks', description: 'CampusConnect: live chat, Q&A, PYQ bank, teacher ratings and exam countdowns for your campus.' });
   return (
     <div className="space-y-4">
-      <section className="hero-stage px-6 py-10 sm:py-14 text-center anim-fade-up">
-        <div aria-hidden className="hero-mesh" />
+      <section className="hero-stage px-5 sm:px-8 py-11 sm:py-16 text-center anim-fade-up">
+        <div aria-hidden className="hero-mesh">
+          <div className="aurora-blob aurora-1" />
+          <div className="aurora-blob aurora-2" />
+          <div className="aurora-blob aurora-3" />
+          <div className="aurora-blob aurora-4" />
+        </div>
         <div className="relative z-10 max-w-2xl mx-auto">
-          <p
-            className="text-3xl sm:text-4xl text-brand-600 dark:text-accent-400 leading-none mb-1"
-            style={{ fontFamily: "'Caveat', cursive" }}
-          >
+          <p className="font-['Caveat',cursive] text-2xl sm:text-3xl font-bold text-amber-100/95 drop-shadow-[0_2px_12px_rgba(253,224,71,0.35)] mb-1">
             hello, welcome to
           </p>
-          <h1><FluidWord size="hero" delay={0.1} /></h1>
-          <p className="text-slate-600 dark:text-slate-300 mt-3 text-base sm:text-lg max-w-xl mx-auto" style={{ textWrap: 'balance' }}>
+          <h1><FluidWord size="hero" delay={0.08} className="fluid-aurora" /></h1>
+          <p className="text-white/85 mt-3.5 text-base sm:text-lg max-w-xl mx-auto" style={{ textWrap: 'balance' }}>
             Where your campus talks — live group chat, Q&amp;A threads, previous year papers, teacher ratings, and exam countdowns.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
-            <Link to="/chat" className="btn-primary px-6 py-2.5">Open Chat</Link>
-            <Link to="/pyq" className="btn-ghost px-5 py-2.5 bg-white/60 dark:bg-slate-900/60">Browse PYQs</Link>
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-7">
+            <Link
+              to="/chat"
+              className="inline-flex items-center justify-center rounded-xl bg-white text-slate-950 hover:bg-white/92 active:scale-95 font-semibold px-6 py-2.5 shadow-lg shadow-black/25 transition-all duration-150 whitespace-nowrap"
+            >
+              Open Chat
+            </Link>
+            <Link
+              to="/pyq"
+              className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/12 hover:bg-white/20 active:scale-95 text-white font-medium px-5 py-2.5 backdrop-blur-md transition-all duration-150 whitespace-nowrap"
+            >
+              Browse PYQs
+            </Link>
             {onReplayIntro && (
               <button
                 type="button"
                 onClick={onReplayIntro}
-                className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-accent-400 px-3 py-2 transition-colors whitespace-nowrap"
+                className="text-sm font-medium text-white/75 hover:text-white px-3 py-2 transition-colors whitespace-nowrap"
               >
                 ↻ Replay hello
               </button>
@@ -93,7 +105,7 @@ export function Home({ onReplayIntro }) {
             className="card lift reveal group flex items-center gap-3.5"
             style={{ '--d': `${Math.min(i, 6) * 55}ms` }}
           >
-            <span className={`w-11 h-11 rounded-xl bg-gradient-to-br ${f.accent} text-white text-xl grid place-items-center shrink-0 shadow-sm group-hover:scale-105 transition-transform`}>
+            <span className={`w-11 h-11 rounded-xl bg-gradient-to-br ${f.grad} border text-xl grid place-items-center shrink-0 group-hover:scale-105 transition-transform`}>
               {f.icon}
             </span>
             <div className="min-w-0 flex-1">

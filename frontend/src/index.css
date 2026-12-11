@@ -157,73 +157,72 @@ input[type="checkbox"]:active { transform: scale(.8); }
 .tab-item.active svg { animation: cc-bounce .35s var(--e-spring); }
 .tab-dot { @apply w-1 h-1 rounded-full bg-brand-600 dark:bg-accent-400 mt-0.5; }
 
-/* ---------- Apple-OS "hello" opening curtain & aurora mesh ---------- */
+/* ---------- Vibrant aurora mesh backdrop (matches reference screenshot) ---------- */
 .intro-curtain {
-  background: radial-gradient(circle at 25% 20%, #312e81 0%, #11183c 60%, #070b1e 100%);
+  background-color: #131133;
+  background-image:
+    radial-gradient(ellipse 56% 62% at 6% 18%, rgba(182, 42, 86, 0.88) 0%, rgba(124, 34, 84, 0.48) 44%, transparent 74%),
+    radial-gradient(ellipse 52% 58% at 24% 96%, rgba(206, 120, 18, 0.92) 0%, rgba(154, 78, 20, 0.56) 44%, transparent 72%),
+    radial-gradient(ellipse 46% 56% at 94% 16%, rgba(24, 88, 162, 0.86) 0%, rgba(36, 54, 132, 0.45) 48%, transparent 76%),
+    radial-gradient(ellipse 44% 52% at 84% 94%, rgba(40, 114, 134, 0.76) 0%, rgba(52, 68, 128, 0.36) 46%, transparent 74%),
+    radial-gradient(ellipse 48% 54% at 64% 86%, rgba(92, 50, 158, 0.82) 0%, rgba(58, 36, 124, 0.42) 48%, transparent 76%),
+    radial-gradient(ellipse 54% 56% at 48% 42%, rgba(34, 30, 92, 0.92) 0%, rgba(22, 20, 64, 0.72) 60%, transparent 100%);
 }
 .intro-aurora-bg {
   position: absolute;
-  inset: -15%;
+  inset: -16%;
   overflow: hidden;
   pointer-events: none;
 }
 .aurora-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(74px);
-  opacity: 0.88;
+  filter: blur(95px);
   will-change: transform;
 }
+/* Top-left crimson-rose glow */
 .aurora-1 {
-  width: 46vw; height: 46vw; min-width: 22rem; min-height: 22rem;
-  top: -10%; left: -6%;
-  background: radial-gradient(circle at 40% 40%, #ff6b8b, #f43f5e 45%, transparent 72%);
-  animation: cc-aurora-a 11s ease-in-out infinite alternate;
+  width: 52%; height: 64%; min-width: 18rem; min-height: 16rem;
+  top: -14%; left: -10%;
+  background: radial-gradient(circle at 42% 42%, rgba(196, 46, 92, 0.68), rgba(138, 32, 86, 0.34) 50%, transparent 74%);
+  animation: cc-aurora-a 12s ease-in-out infinite alternate;
 }
+/* Bottom-left warm golden-amber glow */
 .aurora-2 {
-  width: 48vw; height: 48vw; min-width: 24rem; min-height: 24rem;
-  top: -12%; right: -8%;
-  background: radial-gradient(circle at 50% 50%, #38bdf8, #6366f1 50%, transparent 72%);
-  animation: cc-aurora-b 13s ease-in-out infinite alternate;
+  width: 50%; height: 62%; min-width: 18rem; min-height: 16rem;
+  bottom: -18%; left: 4%;
+  background: radial-gradient(circle at 48% 52%, rgba(214, 126, 20, 0.74), rgba(168, 84, 18, 0.38) 48%, transparent 74%);
+  animation: cc-aurora-b 14s ease-in-out infinite alternate;
 }
+/* Top-right sapphire-indigo glow */
 .aurora-3 {
-  width: 44vw; height: 44vw; min-width: 20rem; min-height: 20rem;
-  bottom: -14%; left: 16%;
-  background: radial-gradient(circle at 50% 50%, #fbbf24, #f97316 45%, transparent 72%);
-  animation: cc-aurora-c 12s ease-in-out infinite alternate;
+  width: 52%; height: 64%; min-width: 18rem; min-height: 16rem;
+  top: -10%; right: -12%;
+  background: radial-gradient(circle at 54% 46%, rgba(28, 96, 174, 0.66), rgba(74, 48, 156, 0.38) 52%, transparent 76%);
+  animation: cc-aurora-c 15s ease-in-out infinite alternate;
 }
+/* Bottom-right royal violet + ocean teal glow */
 .aurora-4 {
-  width: 40vw; height: 40vw; min-width: 18rem; min-height: 18rem;
-  bottom: -8%; right: 10%;
-  background: radial-gradient(circle at 50% 50%, #34d399, #a855f7 52%, transparent 74%);
-  animation: cc-aurora-a 14s ease-in-out infinite alternate-reverse;
-}
-.intro-vignette {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 48%, rgba(15, 23, 42, 0.05) 0%, rgba(5, 8, 22, 0.42) 100%);
+  width: 52%; height: 58%; min-width: 18rem; min-height: 15rem;
+  bottom: -16%; right: -2%;
+  background: radial-gradient(circle at 60% 56%, rgba(44, 120, 138, 0.56), rgba(96, 54, 166, 0.44) 48%, transparent 76%);
+  animation: cc-aurora-a 16s ease-in-out infinite alternate-reverse;
 }
 
 @keyframes cc-aurora-a {
-  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
-  100% { transform: translate(6%, 8%) scale(1.14) rotate(12deg); }
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(5%, 5%) scale(1.07); }
 }
 @keyframes cc-aurora-b {
-  0% { transform: translate(0, 0) scale(1.06); }
-  100% { transform: translate(-7%, 6%) scale(0.96); }
+  0% { transform: translate(0, 0) scale(1.04); }
+  100% { transform: translate(-4%, 4%) scale(0.96); }
 }
 @keyframes cc-aurora-c {
-  0% { transform: translate(0, 0) scale(0.95); }
-  100% { transform: translate(5%, -7%) scale(1.12); }
-}
-
-@keyframes cc-hello-draw {
-  0% { stroke-dashoffset: 1005; opacity: 0.2; }
-  8% { opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 1; }
+  0% { transform: translate(0, 0) scale(0.96); }
+  100% { transform: translate(4%, -5%) scale(1.06); }
 }
 @keyframes cc-sub-rise {
-  0% { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  0% { opacity: 0; transform: translateY(14px); filter: blur(8px); }
   100% { opacity: 1; transform: none; filter: blur(0); }
 }
 @keyframes cc-gradient-flow {
@@ -232,77 +231,69 @@ input[type="checkbox"]:active { transform: scale(.8); }
   100% { background-position: 0% 50%; }
 }
 
-.hello-stroke-ink {
-  stroke-dasharray: 1005;
-  stroke-dashoffset: 1005;
-  animation: cc-hello-draw 1.65s cubic-bezier(0.32, 0.08, 0.24, 1) 0.18s forwards;
-}
-.hello-stroke-glow {
-  stroke-dasharray: 1005;
-  stroke-dashoffset: 1005;
-  opacity: 0.65;
-  animation: cc-hello-draw 1.65s cubic-bezier(0.32, 0.08, 0.24, 1) 0.18s forwards;
-}
-.intro-sub-brand {
-  opacity: 0;
-  animation: cc-sub-rise 0.65s var(--e) 1.15s forwards;
-}
 .intro-sub-tag {
   opacity: 0;
-  animation: cc-sub-rise 0.65s var(--e) 1.4s forwards;
+  animation: cc-sub-rise 0.65s var(--e) 1.55s forwards;
+}
+.intro-sub-meta {
+  opacity: 0;
+  animation: cc-sub-rise 0.6s var(--e) 1.85s forwards;
 }
 .intro-skip {
   opacity: 0;
-  animation: cc-sub-rise 0.55s var(--e) 1.7s forwards;
-}
-.intro-brand-gradient {
-  background: linear-gradient(95deg, #fde68a, #f9a8d4, #a5f3fc, #c4b5fd);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: cc-gradient-flow 4s ease infinite;
+  animation: cc-sub-rise 0.55s var(--e) 0.9s forwards;
 }
 
-/* ---------- Home Hero Stage & Vibrant Fluid Wordmark ---------- */
+/* ---------- Apple macOS-style cursive "hello" stroke-draw animation ---------- */
+@keyframes cc-write-stroke {
+  0% { stroke-dashoffset: 1010; opacity: 0.15; }
+  4% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+.hello-stroke {
+  stroke-dasharray: 1010;
+  stroke-dashoffset: 1010;
+  opacity: 0;
+  animation: cc-write-stroke 2.05s cubic-bezier(0.36, 0.04, 0.24, 1) 0.15s forwards;
+}
+
+/* ---------- Home Hero Stage — matching rich aurora mesh background ---------- */
 .hero-stage {
   position: relative;
   overflow: hidden;
-  border-radius: 1.75rem;
-  border: 1px solid rgba(148, 163, 184, 0.26);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 252, 0.78));
-  box-shadow: 0 24px 60px -28px rgba(79, 70, 229, 0.28);
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: #131133;
+  background-image:
+    radial-gradient(ellipse 56% 66% at 6% 18%, rgba(182, 42, 86, 0.9) 0%, rgba(124, 34, 84, 0.5) 45%, transparent 74%),
+    radial-gradient(ellipse 52% 62% at 24% 96%, rgba(206, 120, 18, 0.92) 0%, rgba(154, 78, 20, 0.56) 44%, transparent 72%),
+    radial-gradient(ellipse 46% 60% at 94% 16%, rgba(24, 88, 162, 0.86) 0%, rgba(36, 54, 132, 0.45) 48%, transparent 76%),
+    radial-gradient(ellipse 44% 56% at 84% 94%, rgba(40, 114, 134, 0.78) 0%, rgba(52, 68, 128, 0.36) 46%, transparent 74%),
+    radial-gradient(ellipse 48% 58% at 64% 86%, rgba(92, 50, 158, 0.82) 0%, rgba(58, 36, 124, 0.42) 48%, transparent 76%),
+    radial-gradient(ellipse 54% 60% at 48% 42%, rgba(34, 30, 92, 0.92) 0%, rgba(22, 20, 64, 0.72) 60%, transparent 100%);
+  box-shadow:
+    0 24px 56px -26px rgba(19, 17, 51, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .dark .hero-stage {
-  border-color: rgba(148, 163, 184, 0.16);
-  background: linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.68));
-  box-shadow: 0 28px 70px -28px rgba(99, 102, 241, 0.32);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 28px 64px -26px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 .hero-mesh {
   position: absolute;
-  inset: -25%;
+  inset: -16%;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 18% 22%, rgba(244, 63, 94, 0.16), transparent 44%),
-    radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.18), transparent 46%),
-    radial-gradient(circle at 52% 88%, rgba(168, 85, 247, 0.16), transparent 48%),
-    radial-gradient(circle at 75% 75%, rgba(251, 191, 36, 0.14), transparent 42%);
-  filter: blur(28px);
-}
-.dark .hero-mesh {
-  background:
-    radial-gradient(circle at 18% 22%, rgba(244, 63, 94, 0.2), transparent 46%),
-    radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.2), transparent 48%),
-    radial-gradient(circle at 52% 88%, rgba(139, 92, 246, 0.22), transparent 50%),
-    radial-gradient(circle at 75% 75%, rgba(52, 211, 153, 0.14), transparent 44%);
 }
 
-/* ---------- Apple-style opening wordmark ---------- */
-@keyframes cc-sheen { 0% { transform: translateX(-130%) skewX(-18deg); } 55%, 100% { transform: translateX(240%) skewX(-18deg); } }
-.intro-sheen { position: absolute; top: 0; bottom: 0; width: 42%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
-  animation: cc-sheen 2.4s ease .5s infinite; pointer-events: none; }
+/* Subtle light sweep on the hero wordmark */
+@keyframes cc-sheen { 0% { transform: translateX(-130%) skewX(-18deg); } 45%, 100% { transform: translateX(240%) skewX(-18deg); } }
+.intro-sheen { position: absolute; top: 0; bottom: 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
+  animation: cc-sheen 3.8s ease .8s infinite; pointer-events: none; }
 
-/* Fluid wordmark — vibrant multi-spectrum gradient on the home hero */
+/* Fluid wordmark — vibrant CampusConnect gradient */
 .fluid-word {
   position: relative;
   display: inline-block;
@@ -311,30 +302,41 @@ input[type="checkbox"]:active { transform: scale(.8); }
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.08;
-  background: linear-gradient(100deg, #4f46e5, #ec4899 32%, #f59e0b 64%, #0ea5e9 88%, #4f46e5);
+  background: linear-gradient(100deg, #4f46e5 0%, #9333ea 35%, #ec4899 68%, #0ea5e9 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  animation: cc-sub-rise 0.65s var(--e) both, cc-gradient-flow 7s ease infinite;
+  animation: cc-sub-rise 0.6s var(--e) both, cc-gradient-flow 7s ease infinite;
 }
 .dark .fluid-word {
-  background: linear-gradient(100deg, #a5b4fc, #f9a8d4 32%, #fde68a 64%, #67e8f9 88%, #a5b4fc);
+  background: linear-gradient(100deg, #818cf8 0%, #c084fc 35%, #f472b6 68%, #a3e635 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
-.fluid-intro { font-size: clamp(2.4rem, 9vw, 4.5rem); }
-.fluid-hero { font-size: clamp(2.6rem, 9vw, 4.85rem); }
+/* Luminous white + iridescent pastel wordmark over the aurora hero */
+.fluid-word.fluid-aurora,
+.dark .fluid-word.fluid-aurora {
+  background: linear-gradient(100deg, #ffffff 0%, #fef9c3 28%, #f5d0fe 58%, #e0f2fe 84%, #ffffff 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(165, 180, 252, 0.34));
+}
+.fluid-intro { font-size: clamp(2.25rem, 8vw, 4rem); }
+.fluid-hero { font-size: clamp(2.4rem, 7.5vw, 4.25rem); }
 
 /* ---------- Reduced motion: keep color/state changes, kill the movement ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .intro-sheen, .aurora-blob, .fluid-word, .intro-brand-gradient { animation: none; }
-  .hello-stroke-ink, .hello-stroke-glow { stroke-dashoffset: 0; opacity: 1; animation: none; }
-  .intro-sub-brand, .intro-sub-tag, .intro-skip { opacity: 1; transform: none; filter: none; animation: none; }
+  .intro-sheen, .aurora-blob, .fluid-word { animation: none; }
+  .intro-sub-tag, .intro-sub-meta, .intro-skip { opacity: 1; transform: none; filter: none; animation: none; }
+  .hello-stroke { stroke-dashoffset: 0; opacity: 1; animation: none !important; }
   .page-enter, .anim-fade-up, .anim-fade-in, .anim-fade-out, .anim-slide-in, .anim-pop, .anim-pop-in,
   .pop-in, .pop-out, .bubble-in, .nudge, .theme-icon, .tab-item.active svg { animation: none; }
   .orb, .marquee-track, .hurry, .hurry-blink, .pointer, .pointer::before, .pointer::after, .toggle-star { animation: none; }

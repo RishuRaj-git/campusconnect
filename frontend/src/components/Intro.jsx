@@ -1,8 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
-// Apple-OS-inspired "hello" opening: vibrant shifting aurora mesh backdrop,
-// continuous calligraphic SVG stroke-draw for "hello", and smooth unlock lift.
+// Single continuous Apple macOS-inspired cursive "hello" stroke path.
+const HELLO_PATH = [
+  // h: tall ascender loop + arch
+  'M 64 166 C 98 122, 134 62, 122 44 C 110 26, 90 54, 78 166',
+  'C 96 122, 122 96, 142 104 C 156 110, 146 144, 152 162 C 158 174, 178 158, 194 134',
+  // e: tilted cursive loop
+  'C 216 124, 240 112, 236 98 C 232 84, 202 88, 190 116 C 178 144, 198 172, 230 164 C 254 158, 274 128, 290 96',
+  // first l: tall ascender loop
+  'C 312 60, 326 36, 314 34 C 300 32, 282 78, 276 138 C 272 166, 294 174, 318 152 C 338 134, 356 106, 370 84',
+  // second l: tall ascender loop
+  'C 392 54, 404 36, 392 34 C 378 32, 360 78, 354 138 C 350 166, 372 174, 396 154 C 412 140, 424 120, 438 106',
+  // o: round counter-clockwise bowl + classic exit flick
+  'C 454 92, 484 90, 494 106 C 478 88, 442 96, 434 128 C 426 158, 454 174, 482 160 C 504 148, 512 118, 494 106 C 504 116, 522 118, 540 106',
+].join(' ');
+
+// Original fullscreen Apple macOS-style vibrant dark aurora opening curtain
+// drawing "hello" stroke-by-stroke before revealing CampusConnect.
 export default function Intro({ onDone }) {
+  const uid = useId().replace(/:/g, '');
+  const gradId = `cc-hello-grad-${uid}`;
+  const wideGlowId = `cc-hello-wide-${uid}`;
+  const softRimId = `cc-hello-rim-${uid}`;
+
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);
   const leaveTimerRef = useRef(null);
@@ -13,11 +33,11 @@ export default function Intro({ onDone }) {
     if (leavingRef.current) return;
     leavingRef.current = true;
     setLeaving(true);
-    leaveTimerRef.current = setTimeout(() => onDoneRef.current?.(), 520);
+    leaveTimerRef.current = setTimeout(() => onDoneRef.current?.(), 500);
   };
 
   useEffect(() => {
-    const t1 = setTimeout(dismiss, 3100);
+    const t1 = setTimeout(dismiss, 3600);
     const onKey = (e) => {
       if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') dismiss();
     };
@@ -29,118 +49,95 @@ export default function Intro({ onDone }) {
     };
   }, []);
 
-  // Continuous calligraphic path spelling cursive "hello"
-  const helloPath =
-    'M 34 102 ' +
-    'C 52 86, 74 44, 73 26 ' +
-    'C 72 15, 58 16, 54 29 ' +
-    'C 48 50, 46 84, 46 108 ' +
-    'C 51 86, 65 63, 82 63 ' +
-    'C 96 63, 96 82, 92 98 ' +
-    'C 90 107, 99 109, 112 100 ' +
-    'C 127 90, 142 78, 142 67 ' +
-    'C 142 56, 123 57, 117 69 ' +
-    'C 109 84, 114 108, 134 108 ' +
-    'C 149 108, 161 97, 171 84 ' +
-    'C 187 62, 200 35, 198 22 ' +
-    'C 196 13, 184 15, 181 26 ' +
-    'C 176 48, 175 88, 181 103 ' +
-    'C 185 111, 199 109, 213 91 ' +
-    'C 229 68, 244 35, 242 22 ' +
-    'C 240 13, 228 15, 225 26 ' +
-    'C 220 48, 219 88, 225 103 ' +
-    'C 231 111, 249 107, 264 88 ' +
-    'C 275 74, 290 61, 302 62 ' +
-    'C 288 57, 270 67, 267 86 ' +
-    'C 264 102, 278 112, 296 108 ' +
-    'C 312 104, 321 86, 314 70 ' +
-    'C 308 58, 293 62, 294 74 ' +
-    'C 295 86, 316 90, 338 80 ' +
-    'C 350 75, 360 67, 368 60';
-
   return (
     <div
       onClick={dismiss}
       role="dialog"
-      aria-label="Welcome to CampusConnect"
-      className={`intro-curtain fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer transition-all duration-500 ease-out ${
-        leaving ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
+      aria-label="Hello, welcome to CampusConnect"
+      className={`intro-curtain fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer px-6 transition-all duration-500 ease-out ${
+        leaving ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
-      {/* Vibrant Apple-OS liquid aurora backdrop */}
+      {/* Vibrant dark aurora mesh backdrop */}
       <div aria-hidden className="intro-aurora-bg">
         <div className="aurora-blob aurora-1" />
         <div className="aurora-blob aurora-2" />
         <div className="aurora-blob aurora-3" />
         <div className="aurora-blob aurora-4" />
-        <div className="intro-vignette" />
       </div>
 
-      {/* Center stage: cursive "hello" stroke-draw + brand reveal */}
-      <div className="relative z-10 flex flex-col items-center text-center px-6 max-w-2xl w-full">
-        <div className="w-full max-w-[440px] sm:max-w-[520px]">
+      {/* Unboxed floating glowing "hello" stroke */}
+      <div className="relative z-10 w-full max-w-xl text-center">
+        <h1 className="mx-auto max-w-[26rem] sm:max-w-[30rem]">
           <svg
-            viewBox="0 0 400 132"
-            className="w-full h-auto overflow-visible"
+            viewBox="0 0 600 210"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
             role="img"
             aria-label="hello"
+            className="w-full h-auto overflow-visible"
           >
             <defs>
-              <linearGradient id="helloPrism" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#fde68a" />
-                <stop offset="28%" stopColor="#f9a8d4" />
-                <stop offset="58%" stopColor="#a5f3fc" />
-                <stop offset="85%" stopColor="#c4b5fd" />
-                <stop offset="100%" stopColor="#ffffff" />
+              <linearGradient id={gradId} gradientUnits="userSpaceOnUse" x1="55" y1="110" x2="545" y2="110">
+                <stop offset="0%" stopColor="#fde047" />
+                <stop offset="30%" stopColor="#f472b6" />
+                <stop offset="65%" stopColor="#67e8f9" />
+                <stop offset="90%" stopColor="#a5b4fc" />
+                <stop offset="100%" stopColor="#fde68a" />
               </linearGradient>
-              <linearGradient id="helloInk" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="55%" stopColor="#f8fafc" />
-                <stop offset="100%" stopColor="#fef9c3" />
-              </linearGradient>
-              <filter id="helloSoftGlow" x="-15%" y="-25%" width="130%" height="150%">
-                <feGaussianBlur stdDeviation="5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
+              <filter id={wideGlowId} x="-12%" y="-35%" width="124%" height="170%">
+                <feGaussianBlur stdDeviation="16" />
+              </filter>
+              <filter id={softRimId} x="-8%" y="-25%" width="116%" height="150%">
+                <feGaussianBlur stdDeviation="2.5" />
               </filter>
             </defs>
 
-            {/* Luminous prism under-stroke */}
+            {/* Wide outer luminous aurora bloom */}
             <path
-              d={helloPath}
+              d={HELLO_PATH}
               pathLength="1000"
-              fill="none"
-              stroke="url(#helloPrism)"
-              strokeWidth="12"
+              filter={`url(#${wideGlowId})`}
+              stroke={`url(#${gradId})`}
+              strokeWidth="34"
               strokeLinecap="round"
               strokeLinejoin="round"
-              filter="url(#helloSoftGlow)"
-              className="hello-stroke-glow"
+              opacity="0.88"
+              className="hello-stroke"
             />
-            {/* Crisp handwritten white ink stroke */}
+
+            {/* Crisp colorful neon rim */}
             <path
-              d={helloPath}
+              d={HELLO_PATH}
               pathLength="1000"
-              fill="none"
-              stroke="url(#helloInk)"
-              strokeWidth="6.5"
+              filter={`url(#${softRimId})`}
+              stroke={`url(#${gradId})`}
+              strokeWidth="22"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="hello-stroke-ink"
+              className="hello-stroke"
+            />
+
+            {/* Bright pure-white glowing inner core */}
+            <path
+              d={HELLO_PATH}
+              pathLength="1000"
+              stroke="#ffffff"
+              strokeWidth="12.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="hello-stroke"
             />
           </svg>
-        </div>
+        </h1>
 
-        <div className="mt-3 space-y-1.5">
-          <p className="intro-sub-brand font-display font-bold text-xl sm:text-2xl tracking-tight text-white/95">
-            Welcome to <span className="intro-brand-gradient">CampusConnect</span>
-          </p>
-          <p className="intro-sub-tag text-sm sm:text-base text-white/75">
-            Where your campus talks · Chat, Q&amp;A, PYQs &amp; Exams
-          </p>
-        </div>
+        <p className="intro-sub-tag mt-4 text-lg sm:text-2xl font-bold text-white tracking-tight">
+          Welcome to <span className="text-indigo-200">CampusConnect</span>
+        </p>
+
+        <p className="intro-sub-meta mt-2 text-xs sm:text-sm text-white/70">
+          Where your campus talks · Chat, Q&amp;A, PYQs &amp; Exams
+        </p>
       </div>
 
       <button
@@ -149,7 +146,7 @@ export default function Intro({ onDone }) {
           e.stopPropagation();
           dismiss();
         }}
-        className="intro-skip relative z-10 mt-10 text-xs font-medium tracking-wide text-white/70 hover:text-white transition-colors px-4 py-2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md"
+        className="intro-skip relative z-10 mt-10 text-xs sm:text-sm font-medium text-white/60 hover:text-white transition-colors px-4 py-2 rounded-xl"
       >
         Tap anywhere to enter →
       </button>

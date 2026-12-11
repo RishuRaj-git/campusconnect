@@ -1,4 +1,4 @@
-// Reusable fluid wordmark with Apple-style vibrant gradient and light sweep.
+// Reusable wordmark styled with the app's muted indigo-slate gradient and subtle sheen.
 export default function FluidWord({ word = 'CampusConnect', size = 'hero', delay = 0, className = '' }) {
   return (
     <span
