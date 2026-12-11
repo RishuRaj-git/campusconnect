@@ -6,6 +6,7 @@ import api from '../api';
 const tabs = [
   { to: '/', label: 'Home', icon: <path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z" /> },
   { to: '/discussions', label: 'Q&A', icon: <><rect x="3" y="5" width="18" height="12" rx="3" /><path d="M9 21l3-4" /></> },
+  { to: '/confessions', label: 'Anon', icon: <><path d="M4 8c0-2 3.5-3.5 8-3.5s8 1.5 8 3.5v3.5c0 4.5-3.5 8-8 8s-8-3.5-8-8V8Z" /><path d="M8.5 11.5h2M13.5 11.5h2" /><path d="M9.5 15.5c1.5 1 3.5 1 5 0" /></> },
   { to: '/chat', label: 'Chat', icon: <><circle cx="12" cy="12" r="9" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></> },
   { to: '/dms', label: 'DMs', icon: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></> },
   { to: '/pyq', label: 'PYQs', icon: <><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" /><path d="M5 17h14" /></> },
@@ -127,7 +128,7 @@ function Notifications() {
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ onOpenSearch }) {
   const { user, logout, isAdmin } = useAuth();
   const nav = useNavigate();
   return (
@@ -150,6 +151,21 @@ export default function Navbar() {
           )}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {onOpenSearch && (
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              aria-label="Search CampusConnect"
+              title="Search CampusConnect (Ctrl+K)"
+              className="search-bar-gloss inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white shrink-0 whitespace-nowrap"
+            >
+              <svg {...iconProps} className="w-3.5 h-3.5 text-brand-600 dark:text-accent-400 shrink-0"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <span className="font-medium">
+                <span className="hidden xl:inline">Search CampusConnect</span>
+                <span className="xl:hidden">Search</span>
+              </span>
+            </button>
+          )}
           <Notifications />
           <ThemeToggle />
           {user ? (

@@ -10,9 +10,30 @@ const api = axios.create({
   timeout: 15000
 });
 
+export function getAnonToken() {
+  try {
+    let tok = localStorage.getItem('cc_anon_token');
+    if (!tok || tok.length < 16) {
+      const bytes = new Uint8Array(18);
+      if (window.crypto?.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      tok = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem('cc_anon_token', tok);
+    }
+    return tok;
+  } catch {
+    return '';
+  }
+}
+
 api.interceptors.request.use((c) => {
   const t = localStorage.getItem('cc_token');
   if (t) c.headers.Authorization = `Bearer ${t}`;
+  const anon = getAnonToken();
+  if (anon) c.headers['X-Anon-Token'] = anon;
   return c;
 });
 

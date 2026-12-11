@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useSearchParams, useParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import api, { SERVER_URL, downloadPyq } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import ViewerModal, { fileKind } from '../components/ViewerModal';
+import { SaveButton } from '../context/SavedContext';
 
 export const absUrl = (u) => (u && u.startsWith('http') ? u : `${SERVER_URL}${u || ''}`);
 
@@ -300,12 +301,13 @@ export function PYQ() {
   usePageMeta({ title: 'PYQ Bank', description: 'Browse and upload previous year question papers by branch, subject and year.' });
   const [params, setParams] = useSearchParams();
   const teacherId = params.get('teacher') || '';
+  const initialQ = params.get('q') || '';
   const activeTab = params.get('tab') === 'upload' && !teacherId ? 'upload' : 'browse';
 
   const [items, setItems] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [meta, setMeta] = useState({ branches: [], subjects: [], years: [] });
-  const [f, setF] = useState(EMPTY_PYQ_FILTERS);
+  const [f, setF] = useState(() => ({ ...EMPTY_PYQ_FILTERS, q: initialQ }));
   const [form, setForm] = useState(EMPTY_PYQ_FORM);
   const [teachers, setTeachers] = useState([]);
   const [file, setFile] = useState(null);
@@ -371,7 +373,17 @@ export function PYQ() {
     api.get('/teachers', { params: { limit: 100 } }).then((r) => setTeachers(r.data)).catch(() => {});
   }, []);
 
-  useEffect(() => { load(true); }, [teacherId]);
+  useEffect(() => {
+    const qParam = params.get('q') || '';
+    if (qParam !== f.q) {
+      const next = { ...f, q: qParam };
+      setF(next);
+      load(true, next);
+    } else {
+      load(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teacherId, initialQ]);
 
   const updateFilter = (patch) => {
     const next = { ...f, ...patch };
@@ -615,9 +627,19 @@ export function PYQ() {
                     )}
                     {p.fileName && (
                       <button className="btn-ghost text-sm !py-1.5" onClick={() => dl(p._id)}>
-                        ⬇ Save
+                        ⬇ Download
                       </button>
                     )}
+                    <SaveButton
+                      itemType="pyq"
+                      refId={p._id}
+                      snapshot={{
+                        title: p.title,
+                        subtitle: p.notes || p.fileName || `${p.subject} (${p.year})`,
+                        meta: `${p.branch} · ${p.subject} · ${p.year}`,
+                        link: `/pyq?q=${encodeURIComponent(p.title)}`
+                      }}
+                    />
                     {(isAdmin || (user && p.uploadedBy?.username === user)) && (
                       <button className="btn-ghost text-sm !py-1.5 text-red-600 ml-auto" onClick={() => remove(p._id)}>
                         Delete
@@ -781,111 +803,6 @@ export function PYQ() {
       )}
 
       {viewing && <ViewerModal file={viewing} onSave={viewing.save} onClose={() => setViewing(null)} />}
-    </div>
-  );
-}
-
-export function Profile() {
-  const { user } = useAuth();
-  const { username: paramName } = useParams();
-  const nav = useNavigate();
-  const [p, setP] = useState(null);
-  const [missing, setMissing] = useState(false);
-  const [form, setForm] = useState({ branch: '', semester: '', year: '', enrollmentNo: '', bio: '' });
-  const [uploading, setUploading] = useState(false);
-  const [imgDead, setImgDead] = useState(false);
-  const viewing = paramName || user;
-  const own = user && viewing === user;
-  usePageMeta(viewing ? { title: `${viewing}'s profile`, description: `${viewing} on CampusConnect — posts, PYQs and branches.` } : { noindex: true });
-  useEffect(() => {
-    if (!viewing) return;
-    let cancelled = false;
-    setMissing(false);
-    // Clear the previous profile first so navigating between users never
-    // flashes someone else's name/avatar.
-    setP(null);
-    api.get(`/profile/${viewing}`)
-      .then((r) => {
-        if (cancelled) return;
-        const d = r.data;
-        setP(d);
-        setForm({
-          branch: d.branch || '',
-          semester: d.semester ?? '',
-          year: d.year || '',
-          enrollmentNo: d.enrollmentNo || '',
-          bio: d.bio || ''
-        });
-      })
-      .catch(() => { if (!cancelled) setMissing(true); });
-    return () => { cancelled = true; };
-  }, [viewing]);
-  useEffect(() => { setImgDead(false); }, [viewing, p?.avatarUrl]);
-  // NOTE: every hook above this line — early returns must never change the
-  // number of hooks between renders (React "rendered fewer hooks" crash).
-  if (!viewing) return <div className="card">Login to view profiles. <Link to="/auth" className="text-brand-600">Login →</Link></div>;
-  if (missing) return <div className="card anim-fade-in">User “{viewing}” not found. 🕵️</div>;
-  const save = async (e) => {
-    e.preventDefault();
-    try {
-      const { data } = await api.put('/profile', form);
-      setP((prev) => ({ ...prev, ...data }));
-      setForm({
-        branch: data.branch || '',
-        semester: data.semester ?? '',
-        year: data.year || '',
-        enrollmentNo: data.enrollmentNo || '',
-        bio: data.bio || ''
-      });
-      alert('Saved!');
-    } catch (err) {
-      alert(err.response?.data?.error || 'Could not save profile.');
-    }
-  };
-  const uploadAvatar = async (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setUploading(true);
-    const fd = new FormData();
-    fd.append('avatar', f);
-    try {
-      const { data } = await api.post('/profile/avatar', fd);
-      setP({ ...p, avatarUrl: data.avatarUrl });
-    } catch (err) { alert(err.response?.data?.error || 'Avatar upload failed'); }
-    finally { setUploading(false); e.target.value = ''; }
-  };
-  return (
-    <div className="card pop-in space-y-2 max-w-lg">
-      <div className="flex items-center gap-3">
-        {!imgDead && p?.avatarUrl
-          ? <img src={p.avatarUrl} alt="avatar" onError={() => setImgDead(true)} className="w-16 h-16 rounded-full object-cover border-2 border-brand-500/40 anim-pop" />
-          : <span className="w-16 h-16 rounded-full grid place-items-center text-2xl bg-slate-200 dark:bg-slate-800">👤</span>}
-        <div className="flex-1">
-          <h2 className="font-bold text-xl">{viewing}</h2>
-          {p && <p className="text-sm opacity-60">📝 {p.stats.discussionCount} posts • 📚 {p.stats.pyqCount} PYQs</p>}
-        </div>
-        {!own && user && (
-          <button className="btn-primary text-sm shrink-0" onClick={() => nav(`/dms?to=${viewing}`)}>✉️ Message</button>
-        )}
-      </div>
-      {p?.bio && <p className="text-sm bg-slate-50 dark:bg-slate-950 rounded-xl px-3 py-2">{p.bio}</p>}
-      {(p?.branch || p?.semester || p?.year) && (
-        <p className="text-xs opacity-60">{[p.branch, p.semester ? `Sem ${p.semester}` : '', p.year].filter(Boolean).join(' • ')}</p>
-      )}
-      {own && (<>
-      <label className="btn-ghost text-sm text-center cursor-pointer">
-        {uploading ? 'Uploading…' : '📷 Change photo'}
-        <input type="file" accept=".jpg,.jpeg,.png,.webp" className="hidden" onChange={uploadAvatar} disabled={uploading} />
-      </label>
-      <form onSubmit={save} className="space-y-2">
-        <input className="input" placeholder="Branch" value={form.branch || ''} onChange={e => setForm({ ...form, branch: e.target.value })} />
-        <input className="input" placeholder="Semester" type="number" value={form.semester || ''} onChange={e => setForm({ ...form, semester: e.target.value })} />
-        <input className="input" placeholder="Year" value={form.year || ''} onChange={e => setForm({ ...form, year: e.target.value })} />
-        <input className="input" placeholder="Enrollment No" value={form.enrollmentNo || ''} onChange={e => setForm({ ...form, enrollmentNo: e.target.value })} />
-        <textarea className="input" placeholder="Bio (200 chars)" value={form.bio || ''} onChange={e => setForm({ ...form, bio: e.target.value })} />
-        <button className="btn-primary">Save</button>
-      </form>
-      </>)}
     </div>
   );
 }

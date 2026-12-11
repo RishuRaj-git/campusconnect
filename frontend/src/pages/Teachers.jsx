@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import api, { downloadPyq } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { SaveButton } from '../context/SavedContext';
 
 export const DIMS = [
   ['teaching', 'Teaching clarity'],
@@ -89,10 +90,23 @@ export function Teachers() {
 
       <div className="grid sm:grid-cols-2 gap-3">
         {items.map((t, i) => (
-          <Link key={t._id} to={`/teachers/${t._id}`} className="card lift reveal" style={{ '--d': `${Math.min(i, 8) * 50}ms` }}>
-            <h3 className="font-bold">👩‍🏫 {t.name}</h3>
-            <p className="text-xs opacity-60 mt-0.5">{t.department || '—'}{t.subjects?.length ? ` • ${t.subjects.slice(0, 3).join(', ')}` : ''}</p>
-            <p className="text-sm mt-1"><Stars value={t.avgOverall} /> <span className="opacity-60">({t.ratingCount} ratings)</span></p>
+          <Link key={t._id} to={`/teachers/${t._id}`} className="card lift reveal flex items-start justify-between gap-2" style={{ '--d': `${Math.min(i, 8) * 50}ms` }}>
+            <div className="min-w-0">
+              <h3 className="font-bold">👩‍🏫 {t.name}</h3>
+              <p className="text-xs opacity-60 mt-0.5">{t.department || '—'}{t.subjects?.length ? ` • ${t.subjects.slice(0, 3).join(', ')}` : ''}</p>
+              <p className="text-sm mt-1"><Stars value={t.avgOverall} /> <span className="opacity-60">({t.ratingCount} ratings)</span></p>
+            </div>
+            <SaveButton
+              compact
+              itemType="teacher"
+              refId={t._id}
+              snapshot={{
+                title: t.name,
+                subtitle: t.subjects?.join(', ') || t.department || 'Campus Faculty',
+                meta: `${t.department || 'Faculty'} · ${t.ratingCount || 0} ratings`,
+                link: `/teachers/${t._id}`
+              }}
+            />
           </Link>
         ))}
       </div>
@@ -151,8 +165,22 @@ export function TeacherDetail() {
   return (
     <div className="space-y-3">
       <div className="card reveal">
-        <h2 className="font-display font-bold text-2xl">👩‍🏫 {t.name}</h2>
-        <p className="text-sm opacity-60">{t.department || '—'}{t.subjects?.length ? ` • ${t.subjects.join(', ')}` : ''}</p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display font-bold text-2xl">👩‍🏫 {t.name}</h2>
+            <p className="text-sm opacity-60">{t.department || '—'}{t.subjects?.length ? ` • ${t.subjects.join(', ')}` : ''}</p>
+          </div>
+          <SaveButton
+            itemType="teacher"
+            refId={t._id}
+            snapshot={{
+              title: t.name,
+              subtitle: t.subjects?.join(', ') || t.department || 'Campus Faculty',
+              meta: `${t.department || 'Faculty'} · ${stats.count || 0} ratings`,
+              link: `/teachers/${t._id}`
+            }}
+          />
+        </div>
         <div className="mt-3 space-y-1.5">
           {stats.hidden ? (
             <p className="text-sm bg-amber-100 dark:bg-amber-900/30 rounded-xl px-3 py-2">

@@ -102,6 +102,8 @@ require('./models/Chat');
 require('./models/PYQ');
 require('./models/Teacher');
 require('./models/Exam');
+require('./models/Confession');
+require('./models/SavedItem');
 const User = require('./models/User');
 const { getUserStatus } = require('./middleware/auth');
 const { containsAbuse } = require('./utils/profanity');
@@ -131,6 +133,9 @@ app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/teachers', require('./routes/teachers'));
 app.use('/api/exams', require('./routes/exams'));
+app.use('/api/confessions', require('./routes/confessions'));
+app.use('/api/search', require('./routes/search'));
+app.use('/api/saved', require('./routes/saved'));
 
 // Unknown /api route → JSON (not the SPA fallback below)
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
@@ -147,7 +152,7 @@ app.get('/sitemap.xml', async (req, res) => {
     const ts = await Teacher.find().sort({ updatedAt: -1 }).limit(200).select('_id updatedAt').lean();
     // /auth is noindex, so it is intentionally absent here.
     const urls = [
-      '', '/discussions', '/chat', '/pyq', '/teachers', '/exams', '/privacy'
+      '', '/discussions', '/confessions', '/chat', '/pyq', '/teachers', '/exams', '/privacy'
     ].map((p) => `<url><loc>${base}${p || '/'}</loc></url>`).join('\n');
     const tUrls = ts.map((t) => `  <url><loc>${base}/teachers/${t._id}</loc><lastmod>${t.updatedAt.toISOString().split('T')[0]}</lastmod></url>`).join('\n');
     res.header('Content-Type', 'application/xml');
@@ -188,7 +193,8 @@ app.use((err, req, res, next) => {
     if (req.method === 'GET') {
       if (req.path === '/api/pyq/meta') return res.json({ branches: [], subjects: [], years: [] });
       if (req.path === '/api/admin/stats') return res.json({ userCount: 0, discussionCount: 0, pyqCount: 0, chatMessageCount: 0 });
-      if (req.path === '/api/pyq') return res.json([]);
+      if (req.path === '/api/pyq' || req.path === '/api/saved') return res.json([]);
+      if (req.path === '/api/search') return res.json({ query: '', total: 0, discussions: [], pyqs: [], teachers: [], confessions: [], exams: [] });
       return res.json(req.path.endsWith('s') || req.path.endsWith('s/') ? [] : {});
     }
     return res.status(503).json({ error: 'Service temporarily unavailable (database offline)' });

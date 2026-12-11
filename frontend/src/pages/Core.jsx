@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { ExamCountdown } from './Exams';
 import FluidWord from '../components/FluidWord';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { SaveButton, useSaved } from '../context/SavedContext';
 
 export function AuthPage() {
   usePageMeta({ title: 'Login', noindex: true });
@@ -44,16 +45,19 @@ export function AuthPage() {
 }
 
 const HOME_FEATURES = [
-  { to: '/chat', icon: '💬', title: 'Live Chat', desc: 'Group room, online now', grad: 'from-indigo-500/20 to-violet-500/20 border-indigo-400/30' },
-  { to: '/discussions', icon: '❓', title: 'Campus Queries', desc: 'Ask, answer, upvote', grad: 'from-pink-500/20 to-rose-500/20 border-pink-400/30' },
-  { to: '/pyq', icon: '📚', title: 'PYQ Bank', desc: 'Papers by branch & year', grad: 'from-amber-500/20 to-orange-500/20 border-amber-400/30' },
-  { to: '/teachers', icon: '👩‍🏫', title: 'Teachers', desc: 'Ratings & teacher notes', grad: 'from-emerald-500/20 to-teal-500/20 border-emerald-400/30' },
-  { to: '/exams', icon: '⏳', title: 'Exams', desc: 'Countdowns & hurry mode', grad: 'from-sky-500/20 to-cyan-500/20 border-sky-400/30' },
-  { to: '/dms', icon: '✉️', title: 'DMs', desc: '1-on-1 messages & files', grad: 'from-fuchsia-500/20 to-purple-500/20 border-fuchsia-400/30' }
+  { to: '/chat', icon: '💬', title: 'Live Chat', desc: 'Campus group room', grad: 'from-indigo-500/20 to-violet-500/20 border-indigo-400/30' },
+  { to: '/discussions', icon: '❓', title: 'Queries', desc: 'Ask & upvote Q&A', grad: 'from-pink-500/20 to-rose-500/20 border-pink-400/30' },
+  { to: '/confessions', icon: '🎭', title: 'Anonymous', desc: 'Confess & discuss', grad: 'from-violet-500/20 to-fuchsia-500/20 border-violet-400/30' },
+  { to: '/pyq', icon: '📚', title: 'PYQ Bank', desc: 'Past exam papers', grad: 'from-amber-500/20 to-orange-500/20 border-amber-400/30' },
+  { to: '/teachers', icon: '👩‍🏫', title: 'Teachers', desc: 'Ratings & notes', grad: 'from-emerald-500/20 to-teal-500/20 border-emerald-400/30' },
+  { to: '/exams', icon: '⏳', title: 'Exams', desc: 'Live countdowns', grad: 'from-sky-500/20 to-cyan-500/20 border-sky-400/30' },
+  { to: '/dms', icon: '✉️', title: 'DMs', desc: '1-on-1 messages', grad: 'from-fuchsia-500/20 to-purple-500/20 border-fuchsia-400/30' },
+  { to: '/saved', icon: '🔖', title: 'Saved', desc: 'Your bookmarks', grad: 'from-teal-500/20 to-emerald-500/20 border-teal-400/30' }
 ];
 
-export function Home({ onReplayIntro }) {
-  usePageMeta({ title: 'Where your campus talks', description: 'CampusConnect: live chat, Q&A, PYQ bank, teacher ratings and exam countdowns for your campus.' });
+export function Home({ onReplayIntro, onOpenSearch }) {
+  const { count: savedCount } = useSaved();
+  usePageMeta({ title: 'Where your campus talks', description: 'CampusConnect: live chat, Q&A, anonymous confessions, PYQ bank, teacher ratings and exam countdowns for your campus.' });
   return (
     <div className="space-y-4">
       <section className="hero-stage px-5 sm:px-8 py-11 sm:py-16 text-center anim-fade-up">
@@ -69,9 +73,27 @@ export function Home({ onReplayIntro }) {
           </p>
           <h1><FluidWord size="hero" delay={0.08} className="fluid-aurora" /></h1>
           <p className="text-white/85 mt-3.5 text-base sm:text-lg max-w-xl mx-auto" style={{ textWrap: 'balance' }}>
-            Where your campus talks — live group chat, Q&amp;A threads, previous year papers, teacher ratings, and exam countdowns.
+            Where your campus talks — live group chat, Q&amp;A threads, anonymous confessions, previous year papers, teacher ratings, and exam countdowns.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-7">
+          {onOpenSearch && (
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                aria-label="Search CampusConnect"
+                className="search-bar-gloss search-bar-hero w-full max-w-lg flex items-center gap-3 px-5 py-3 text-left text-sm sm:text-[15px]"
+              >
+                <svg viewBox="0 0 24 24" className="w-4 h-4 text-white/90 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <span className="flex-1 truncate text-white/90 font-medium">
+                  Search CampusConnect — PYQs, Q&amp;A, Confessions…
+                </span>
+              </button>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
             <Link
               to="/chat"
               className="inline-flex items-center justify-center rounded-xl bg-white text-slate-950 hover:bg-white/92 active:scale-95 font-semibold px-6 py-2.5 shadow-lg shadow-black/25 transition-all duration-150 whitespace-nowrap"
@@ -97,22 +119,25 @@ export function Home({ onReplayIntro }) {
         </div>
       </section>
       <ExamCountdown />
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {HOME_FEATURES.map((f, i) => (
           <Link
             key={f.to}
             to={f.to}
-            className="card lift reveal group flex items-center gap-3.5"
-            style={{ '--d': `${Math.min(i, 6) * 55}ms` }}
+            className="card lift reveal group flex items-center gap-3 !p-3.5"
+            style={{ '--d': `${Math.min(i, 7) * 45}ms` }}
           >
-            <span className={`w-11 h-11 rounded-xl bg-gradient-to-br ${f.grad} border text-xl grid place-items-center shrink-0 group-hover:scale-105 transition-transform`}>
+            <span className={`w-10 h-10 rounded-xl bg-gradient-to-br ${f.grad} border text-lg grid place-items-center shrink-0 group-hover:scale-105 transition-transform`}>
               {f.icon}
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="font-display font-bold text-base truncate">{f.title}</h3>
-              <p className="text-sm opacity-70 truncate">{f.desc}</p>
+              <h3 className="font-display font-bold text-[15px] leading-tight truncate">
+                {f.title}
+                {f.to === '/saved' && savedCount > 0 ? ` (${savedCount})` : ''}
+              </h3>
+              <p className="text-xs opacity-70 truncate mt-0.5">{f.desc}</p>
             </div>
-            <span aria-hidden className="text-slate-400 group-hover:text-brand-600 dark:group-hover:text-accent-400 group-hover:translate-x-0.5 transition-all">→</span>
+            <span aria-hidden className="text-slate-400 group-hover:text-brand-600 dark:group-hover:text-accent-400 group-hover:translate-x-0.5 transition-all shrink-0">→</span>
           </Link>
         ))}
       </div>
@@ -148,11 +173,12 @@ function Answer({ qid, a, user, onLike }) {
 
 export function Discussions() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
   usePageMeta({ title: 'Campus Queries', description: 'Ask questions, write answers and upvote the best ones — campus Q&A forum.' });
   const [posts, setPosts] = useState([]);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => params.get('q') || '');
   const [sort, setSort] = useState('latest');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -179,7 +205,12 @@ export function Discussions() {
       if (reqId === reqIdRef.current) setLoading(false);
     }
   };
-  useEffect(() => { load(true); }, []);
+  useEffect(() => {
+    const qParam = params.get('q') || '';
+    setSearch(qParam);
+    load(true, { search: qParam });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
   const create = async (e) => {
     e.preventDefault();
     try { await api.post('/discussions', { title, content }); setTitle(''); setContent(''); load(true); }
@@ -229,7 +260,19 @@ export function Discussions() {
         const n = p.comments?.length || 0;
         return (
           <div key={p._id} className="card lift reveal" style={{ '--d': `${Math.min(i, 8) * 50}ms` }}>
-            <h3 className="font-display font-bold text-lg leading-snug">{p.title}</h3>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="font-display font-bold text-lg leading-snug">{p.title}</h3>
+              <SaveButton
+                itemType="discussion"
+                refId={p._id}
+                snapshot={{
+                  title: p.title,
+                  subtitle: (p.content || '').slice(0, 160),
+                  meta: `Asked by ${p.author} · ${n} answer${n === 1 ? '' : 's'}`,
+                  link: `/discussions?q=${encodeURIComponent(p.title)}`
+                }}
+              />
+            </div>
             {p.content && <p className="text-sm mt-1 opacity-80">{p.content}</p>}
             <p className="text-xs opacity-60 mt-1.5">
               Asked by <Link to={`/profile/${p.author}`} className="text-brand-600 link-anim font-semibold">{p.author}</Link>

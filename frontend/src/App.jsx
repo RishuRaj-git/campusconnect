@@ -1,8 +1,10 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { SavedProvider } from './context/SavedContext';
 import Navbar from './components/Navbar';
 import Intro from './components/Intro';
+import SmartSearch from './components/SmartSearch';
 import { AuthPage, Home, Discussions } from './pages/Core';
 import { CONTACT_EMAIL, MAKER } from './pages/Legal';
 import useReveal from './hooks/useReveal';
@@ -12,12 +14,14 @@ import { usePageMeta } from './hooks/usePageMeta';
 const Chat = lazy(() => import('./pages/Features').then((m) => ({ default: m.Chat })));
 const DMs = lazy(() => import('./pages/Features').then((m) => ({ default: m.DMs })));
 const PYQ = lazy(() => import('./pages/Features').then((m) => ({ default: m.PYQ })));
-const Profile = lazy(() => import('./pages/Features').then((m) => ({ default: m.Profile })));
+const Profile = lazy(() => import('./pages/Profile'));
 const Admin = lazy(() => import('./pages/Features').then((m) => ({ default: m.Admin })));
 const Teachers = lazy(() => import('./pages/Teachers').then((m) => ({ default: m.Teachers })));
 const TeacherDetail = lazy(() => import('./pages/Teachers').then((m) => ({ default: m.TeacherDetail })));
 const ExamsPage = lazy(() => import('./pages/Exams').then((m) => ({ default: m.ExamsPage })));
 const PrivacyPolicy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.PrivacyPolicy })));
+const Confessions = lazy(() => import('./pages/Confessions'));
+const SavedPage = lazy(() => import('./pages/Saved'));
 
 function RouteFallback() {
   return (
@@ -41,7 +45,7 @@ function NotFound() {
   );
 }
 
-function AnimatedRoutes({ onReplayIntro }) {
+function AnimatedRoutes({ onReplayIntro, onOpenSearch }) {
   const loc = useLocation();
   const nav = useNavigate();
   const { logout } = useAuth();
@@ -65,9 +69,11 @@ function AnimatedRoutes({ onReplayIntro }) {
       <div key={loc.pathname} className="page-enter">
         <Suspense fallback={<RouteFallback />}>
           <Routes location={loc}>
-            <Route path="/" element={<Home onReplayIntro={onReplayIntro} />} />
+            <Route path="/" element={<Home onReplayIntro={onReplayIntro} onOpenSearch={onOpenSearch} />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/discussions" element={<Discussions />} />
+            <Route path="/confessions" element={<Confessions />} />
+            <Route path="/saved" element={<SavedPage />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/dms" element={<DMs />} />
             <Route path="/pyq" element={<PYQ />} />
@@ -88,23 +94,48 @@ function AnimatedRoutes({ onReplayIntro }) {
 
 export default function App() {
   const [intro, setIntro] = useState(true);
+  const [searchOpen, setSearchOpen] = useState(false);
   useReveal();
+
+  // Global Cmd/Ctrl+K (or `/` outside text inputs) opens Smart Search
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea' && tag !== 'select' && !document.activeElement?.isContentEditable) {
+          e.preventDefault();
+          setSearchOpen(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
     <AuthProvider>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        {intro && <Intro onDone={() => setIntro(false)} />}
-        <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden">
-          <div className="orb orb-a" />
-          <div className="orb orb-b" />
-          <div className="orb orb-c" />
-        </div>
-        <Navbar />
-        <AnimatedRoutes onReplayIntro={() => setIntro(true)} />
-        <footer className="text-center text-xs opacity-80 pb-28 md:pb-8 space-y-1">
-          <p>CampusConnect © 2026 — Where your campus talks.</p>
-          <p>Made with ❤️ by <b>{MAKER}</b> • <a className="text-brand-600 link-anim" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> • <Link className="text-brand-600 link-anim" to="/privacy">Privacy Policy</Link></p>
-        </footer>
-      </BrowserRouter>
+      <SavedProvider>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          {intro && <Intro onDone={() => setIntro(false)} />}
+          <SmartSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+          <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden">
+            <div className="orb orb-a" />
+            <div className="orb orb-b" />
+            <div className="orb orb-c" />
+          </div>
+          <Navbar onOpenSearch={() => setSearchOpen(true)} />
+          <AnimatedRoutes onReplayIntro={() => setIntro(true)} onOpenSearch={() => setSearchOpen(true)} />
+          <footer className="text-center text-xs opacity-80 pb-28 md:pb-8 space-y-1">
+            <p>CampusConnect © 2026 — Where your campus talks.</p>
+            <p>Made with ❤️ by <b>{MAKER}</b> • <a className="text-brand-600 link-anim" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> • <Link className="text-brand-600 link-anim" to="/privacy">Privacy Policy</Link></p>
+          </footer>
+        </BrowserRouter>
+      </SavedProvider>
     </AuthProvider>
   );
 }
