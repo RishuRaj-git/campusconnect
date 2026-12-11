@@ -328,7 +328,7 @@ io.on('connection', async (socket) => {
       return;
     }
     const since = new Date(Date.now() - THIRTY_DAYS_SEC * 1000);
-    ChatMessage.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).limit(150).lean()
+    ChatMessage.find({ createdAt: { $gte: since } }).select('-reports').sort({ createdAt: -1 }).limit(150).lean()
       .then((history) => socket.emit('chat history', history.reverse()))
       .catch((e) => console.error('chat history error:', e.message));
   };

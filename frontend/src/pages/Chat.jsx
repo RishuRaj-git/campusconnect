@@ -1,10 +1,19 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 
-const REACTION_SET = ['👍', '🔥', '😂', '❤️', '😮', '🎉'];
+const REACTION_SET = ['❤️', '😂', '😮', '🔥', '👍', '🎉'];
+const REPORT_REASONS = [
+  'Spam or scam',
+  'Harassment or bullying',
+  'Hate speech or abuse',
+  'Inappropriate content'
+];
+const SWIPE_TRIGGER_PX = 44;
+const SWIPE_MAX_PX = 68;
 
 function fmtTime(iso) {
   if (!iso) return '';
@@ -46,6 +55,7 @@ function MessageText({ text, currentUser, mine }) {
               key={`${handle}-${idx}`}
               to={`/profile/${encodeURIComponent(handle)}`}
               onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
               className={`inline-block font-semibold rounded-md px-1 -mx-0.5 transition-colors ${
                 mine
                   ? 'bg-white/20 text-white hover:bg-white/30'
@@ -92,7 +102,11 @@ function PollCard({ msg, user, onVote }) {
             <button
               key={`${opt.text}-${idx}`}
               type="button"
-              onClick={() => onVote(msg._id, idx)}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onVote(msg._id, idx);
+              }}
               disabled={!msg._id}
               className={`group relative w-full text-left overflow-hidden rounded-xl border px-3 py-2 text-sm transition-all active:scale-[0.985] ${
                 picked
@@ -100,7 +114,6 @@ function PollCard({ msg, user, onVote }) {
                   : 'border-slate-200/80 dark:border-slate-700/80 bg-white/70 dark:bg-slate-900/60 hover:border-brand-400/50 dark:hover:border-accent-400/40'
               }`}
             >
-              {/* Liquid animated progress fill (compositor-only scaleX) */}
               <span
                 aria-hidden
                 className={`chat-poll-fill absolute inset-y-0 left-0 w-full pointer-events-none ${
@@ -139,11 +152,321 @@ function PollCard({ msg, user, onVote }) {
   );
 }
 
+// Pure Instagram-style interactive chat message row:
+// - Slide horizontally to reply (right for received, left for sent)
+// - Double-tap bubble to instant ❤️ react with heart burst
+// - Single-tap / long-press bubble to open reaction + Report action sheet
+function InstaMessageRow({
+  m,
+  msgKey,
+  mine,
+  isPoll,
+  groupedPrev,
+  groupedNext,
+  isMentioned,
+  reactions,
+  user,
+  onStartReply,
+  onToggleReaction,
+  onOpenSheet,
+  onVotePoll
+}) {
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [heartBurstKey, setHeartBurstKey] = useState(0);
+
+  const dragRef = useRef({
+    active: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    axis: null,
+    moved: false,
+    offset: 0,
+    vibrated: false,
+    longPressFired: false
+  });
+  const longPressTimerRef = useRef(null);
+  const tapTimerRef = useRef(null);
+  const lastTapRef = useRef(0);
+
+  useEffect(() => () => {
+    clearTimeout(longPressTimerRef.current);
+    clearTimeout(tapTimerRef.current);
+  }, []);
+
+  const bubbleRadius = isPoll
+    ? 'rounded-2xl !px-4 !py-3.5'
+    : mine
+      ? groupedPrev && groupedNext
+        ? 'rounded-[22px] rounded-r-[6px]'
+        : groupedPrev
+          ? 'rounded-[22px] rounded-tr-[6px]'
+          : groupedNext
+            ? 'rounded-[22px] rounded-br-[6px]'
+            : 'rounded-[22px] rounded-br-[8px]'
+      : groupedPrev && groupedNext
+        ? 'rounded-[22px] rounded-l-[6px]'
+        : groupedPrev
+          ? 'rounded-[22px] rounded-tl-[6px]'
+          : groupedNext
+            ? 'rounded-[22px] rounded-bl-[6px]'
+            : 'rounded-[22px] rounded-bl-[8px]';
+
+  const onPointerDown = (e) => {
+    if (!user) return;
+    if (e.button && e.button !== 0) return;
+    // Let links & poll option buttons behave normally
+    if (e.target.closest('a, button')) return;
+
+    dragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      axis: null,
+      moved: false,
+      offset: 0,
+      vibrated: false,
+      longPressFired: false
+    };
+
+    clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = setTimeout(() => {
+      if (dragRef.current.active && !dragRef.current.moved) {
+        dragRef.current.longPressFired = true;
+        if (navigator.vibrate) navigator.vibrate(14);
+        onOpenSheet(m);
+      }
+    }, 420);
+  };
+
+  const onPointerMove = (e) => {
+    const st = dragRef.current;
+    if (!st.active || st.pointerId !== e.pointerId) return;
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+
+    if (!st.axis) {
+      if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        st.axis = 'x';
+        st.moved = true;
+        clearTimeout(longPressTimerRef.current);
+        setDragging(true);
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      } else if (Math.abs(dy) > 9) {
+        st.axis = 'y';
+        st.moved = true;
+        clearTimeout(longPressTimerRef.current);
+        return;
+      } else {
+        return;
+      }
+    }
+
+    if (st.axis !== 'x') return;
+
+    // Pull inward toward screen center: others slide right (+), mine slide left (-)
+    const raw = mine ? Math.min(0, dx) : Math.max(0, dx);
+    const mag = Math.abs(raw);
+    const damped = mag <= SWIPE_TRIGGER_PX
+      ? mag
+      : SWIPE_TRIGGER_PX + (mag - SWIPE_TRIGGER_PX) * 0.35;
+    const clamped = Math.min(SWIPE_MAX_PX, damped) * (mine ? -1 : 1);
+
+    st.offset = clamped;
+    setDragX(clamped);
+
+    if (Math.abs(clamped) >= SWIPE_TRIGGER_PX && !st.vibrated) {
+      st.vibrated = true;
+      if (navigator.vibrate) navigator.vibrate(12);
+    }
+  };
+
+  const finishGesture = (e, cancelled = false) => {
+    const st = dragRef.current;
+    if (!st.active) return;
+    clearTimeout(longPressTimerRef.current);
+
+    const wasHorizontal = st.axis === 'x';
+    const reachedReply = !cancelled && wasHorizontal && Math.abs(st.offset) >= SWIPE_TRIGGER_PX;
+    const wasCleanTap = !cancelled && !st.moved && !st.longPressFired;
+
+    st.active = false;
+    st.axis = null;
+    st.offset = 0;
+    setDragging(false);
+    setDragX(0);
+
+    if (reachedReply) {
+      onStartReply(m);
+      return;
+    }
+
+    if (wasCleanTap && user && e) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 280) {
+        // Double-tap -> instant Instagram ❤️ reaction + heart burst!
+        clearTimeout(tapTimerRef.current);
+        lastTapRef.current = 0;
+        setHeartBurstKey((k) => k + 1);
+        if (navigator.vibrate) navigator.vibrate(10);
+        onToggleReaction(m._id, '❤️');
+      } else {
+        lastTapRef.current = now;
+        clearTimeout(tapTimerRef.current);
+        tapTimerRef.current = setTimeout(() => {
+          lastTapRef.current = 0;
+          onOpenSheet(m);
+        }, 280);
+      }
+    }
+  };
+
+  const swipeProgress = Math.min(1, Math.abs(dragX) / SWIPE_TRIGGER_PX);
+  const readyToReply = Math.abs(dragX) >= SWIPE_TRIGGER_PX;
+
+  return (
+    <div
+      className={`flex flex-col ${mine ? 'items-end' : 'items-start'} ${
+        groupedPrev ? (reactions.length > 0 ? 'mt-2' : 'mt-1') : 'mt-3.5 first:mt-0'
+      }`}
+    >
+      {/* Sender header (only on first message of a group) */}
+      {(!groupedPrev || isPoll) && (
+        <div className={`flex items-center gap-2 mb-1 px-2 ${mine ? 'flex-row-reverse' : ''}`}>
+          <Link
+            to={`/profile/${encodeURIComponent(m.username)}`}
+            className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-accent-400 transition-colors"
+          >
+            {mine ? 'You' : m.username}
+          </Link>
+          {m.createdAt && (
+            <span className="text-[10px] opacity-50 tabular-nums">{fmtTime(m.createdAt)}</span>
+          )}
+          {isMentioned && (
+            <span className="text-[10px] font-semibold text-brand-600 dark:text-accent-400">Tagged you</span>
+          )}
+        </div>
+      )}
+
+      {/* Instagram-style "Replied to @user" preview stacked cleanly above the bubble */}
+      {m.replyTo?.snippet && (
+        <div className={`max-w-[76%] sm:max-w-[66%] mb-1 flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+          <span className="text-[10px] text-slate-500 dark:text-slate-400 px-2 mb-0.5">
+            Replied to <span className="font-semibold">@{m.replyTo.username}</span>
+          </span>
+          <div
+            className={`px-3 py-1.5 rounded-2xl text-xs bg-slate-200/70 dark:bg-slate-800/75 text-slate-600 dark:text-slate-300 border border-slate-300/50 dark:border-slate-700/60 line-clamp-2 ${
+              mine ? 'rounded-br-md' : 'rounded-bl-md'
+            }`}
+          >
+            {m.replyTo.snippet}
+          </div>
+        </div>
+      )}
+
+      {/* Pure Instagram Swipe-to-Reply Track (zero inline reaction buttons) */}
+      <div
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(e) => finishGesture(e, false)}
+        onPointerCancel={(e) => finishGesture(e, true)}
+        className={`relative flex items-center w-full touch-pan-y select-none ${mine ? 'justify-end' : 'justify-start'}`}
+      >
+        {/* Reply arrow indicator revealed dynamically as you slide the bubble */}
+        {swipeProgress > 0.06 && (
+          <div
+            aria-hidden
+            style={{
+              opacity: swipeProgress,
+              transform: `scale(${0.65 + swipeProgress * 0.35})`
+            }}
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${
+              mine ? 'right-1' : 'left-1'
+            } w-8 h-8 rounded-full grid place-items-center transition-colors ${
+              readyToReply
+                ? 'bg-brand-600 text-white shadow-md'
+                : 'bg-slate-200/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+            </svg>
+          </div>
+        )}
+
+        {/* Sliding Bubble Container */}
+        <div
+          style={{
+            transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
+            transition: dragging ? 'none' : 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)'
+          }}
+          className="relative max-w-[82%] sm:max-w-[70%]"
+        >
+          {/* Double-tap ❤️ Burst */}
+          {heartBurstKey > 0 && (
+            <span key={heartBurstKey} aria-hidden className="chat-heart-burst">
+              ❤️
+            </span>
+          )}
+
+          {/* Message Bubble */}
+          <div
+            className={`px-3.5 py-2 text-[15px] leading-[1.38] ${user ? 'cursor-pointer' : ''} ${bubbleRadius} ${
+              isPoll
+                ? 'chat-bubble-other'
+                : mine
+                  ? 'chat-bubble-mine'
+                  : 'chat-bubble-other'
+            } ${isMentioned ? 'chat-bubble-mentioned' : ''}`}
+          >
+            {isPoll ? (
+              <PollCard msg={m} user={user} onVote={onVotePoll} />
+            ) : (
+              <MessageText text={m.message} currentUser={user} mine={mine} />
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Instagram-style tucked reaction pills directly underneath the bubble */}
+      {reactions.length > 0 && (
+        <div className={`relative z-20 flex flex-wrap gap-1 -mt-1.5 mb-0.5 px-2 ${mine ? 'justify-end' : 'justify-start'}`}>
+          {reactions.map((r) => {
+            const reacted = Boolean(user && r.users.includes(user));
+            return (
+              <button
+                key={`${msgKey}-${r.emoji}`}
+                type="button"
+                title={r.users.join(', ')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleReaction(m._id, r.emoji);
+                }}
+                className={`chat-react-pop inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums border shadow-sm transition-all active:scale-90 cursor-pointer ${
+                  reacted
+                    ? 'bg-brand-600/20 dark:bg-slate-800 border-brand-500/60 dark:border-accent-400/60 text-brand-700 dark:text-accent-300'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400/50'
+                }`}
+              >
+                <span>{r.emoji}</span>
+                {r.users.length > 1 && <span>{r.users.length}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Chat() {
   const { user, socket } = useAuth();
   usePageMeta({
     title: 'Campus Discussion Chat',
-    description: 'Real-time campus discussion chat with 30-day history, emoji reactions, live polls, and @username tagging.'
+    description: 'Real-time campus discussion chat with 30-day history, double-tap emoji reactions, slide-to-reply, live polls, and @username tagging.'
   });
 
   const [msgs, setMsgs] = useState([]);
@@ -152,10 +475,16 @@ export default function Chat() {
   const [online, setOnline] = useState([]);
   const [typingUsers, setTypingUsers] = useState([]);
   const [note, setNote] = useState('');
+  const [toast, setToast] = useState('');
 
   // Composer state
   const [text, setText] = useState('');
-  const [activeActionId, setActiveActionId] = useState(null);
+  const [replyTo, setReplyTo] = useState(null);
+
+  // Pure Instagram Focused Action Sheet (Emoji bar + Bubble Preview + Bottom Actions w/ Report)
+  const [sheetMsg, setSheetMsg] = useState(null);
+  const [reportStep, setReportStep] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
 
   // Search 30-day history
   const [searchOpen, setSearchOpen] = useState(false);
@@ -179,8 +508,35 @@ export default function Chat() {
   const [showJump, setShowJump] = useState(false);
   const typingTimerRef = useRef(null);
   const isTypingRef = useRef(false);
+  const toastTimerRef = useRef(null);
 
-  // Load initial 30-day history over HTTP so logged-out visitors and cold loads see messages instantly
+  const showToast = (msg) => {
+    setToast(msg);
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(''), 2800);
+  };
+
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
+
+  // Close Instagram Action Sheet on Escape + lock background scroll
+  useEffect(() => {
+    if (!sheetMsg) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setSheetMsg(null);
+        setReportStep(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [sheetMsg]);
+
+  // Load initial 30-day history over HTTP
   useEffect(() => {
     let cancelled = false;
     api.get('/chat/messages', { params: { limit: 150 } })
@@ -209,7 +565,6 @@ export default function Chat() {
     const onMessage = (m) => {
       if (!m) return;
       setMsgs((prev) => {
-        // Idempotent guard against duplicate delivery on reconnect
         if (m._id && prev.some((x) => x._id === m._id)) return prev;
         return [...prev.slice(-199), m];
       });
@@ -288,7 +643,7 @@ export default function Chat() {
     setShowJump(false);
   };
 
-  // Known local participants (online + recent chatters) for instant @mention suggestions
+  // Known local participants for instant @mention suggestions
   const localParticipants = useMemo(() => {
     const set = new Set();
     online.forEach((u) => set.add(u));
@@ -360,7 +715,6 @@ export default function Chat() {
     setText(val);
     setNote('');
     notifyTyping(val.trim().length > 0);
-    // Detect active @mention token at the end of the text
     const m = val.match(/(?:^|\s)@([a-zA-Z0-9_]{0,20})$/);
     if (m) setMentionQuery(m[1]);
     else setMentionQuery(null);
@@ -384,6 +738,19 @@ export default function Chat() {
       return `${prev}${sep}@`;
     });
     setMentionQuery('');
+    inputRef.current?.focus();
+  };
+
+  const startReply = (m) => {
+    if (!user || !m) return;
+    const isPollMsg = m.kind === 'poll' && m.poll;
+    setReplyTo({
+      messageId: m._id || '',
+      username: m.username,
+      snippet: (isPollMsg ? `Poll: ${m.poll.question}` : m.message).slice(0, 120)
+    });
+    setSheetMsg(null);
+    setReportStep(false);
     inputRef.current?.focus();
   };
 
@@ -416,9 +783,13 @@ export default function Chat() {
     if (!text.trim()) return;
     if (!user) { setNote('Login to join the campus discussion.'); return; }
     if (!socket || !socket.connected) { setNote('Connecting to live chat… try again in a second.'); return; }
-    socket.emit('chat message', { message: text.trim() });
+    socket.emit('chat message', {
+      message: text.trim(),
+      ...(replyTo ? { replyTo } : {})
+    });
     notifyTyping(false);
     setText('');
+    setReplyTo(null);
     setMentionQuery(null);
     setNote('');
     atBottomRef.current = true;
@@ -428,7 +799,35 @@ export default function Chat() {
     if (!user) { setNote('Login to react to messages.'); return; }
     if (!socket || !socket.connected || !messageId) return;
     socket.emit('chat reaction', { messageId, emoji });
-    setActiveActionId(null);
+  };
+
+  const submitReport = async (reason) => {
+    if (!sheetMsg?._id || reportBusy) return;
+    setReportBusy(true);
+    try {
+      const { data } = await api.post(`/chat/messages/${encodeURIComponent(sheetMsg._id)}/report`, { reason });
+      showToast(data?.message || 'Message reported to campus moderators.');
+      setSheetMsg(null);
+      setReportStep(false);
+    } catch (err) {
+      setNote(err.response?.data?.error || 'Could not report message right now.');
+      setSheetMsg(null);
+      setReportStep(false);
+    } finally {
+      setReportBusy(false);
+    }
+  };
+
+  const copyMessageText = async (m) => {
+    const content = m.kind === 'poll' && m.poll ? m.poll.question : m.message;
+    try {
+      await navigator.clipboard.writeText(content || '');
+      showToast('Copied to clipboard');
+    } catch {
+      showToast('Unable to copy text');
+    }
+    setSheetMsg(null);
+    setReportStep(false);
   };
 
   const votePoll = (messageId, optionIndex) => {
@@ -471,6 +870,13 @@ export default function Chat() {
     );
   }, [msgs, searchQ]);
 
+  // Keep focused sheet message synced with live reaction updates
+  const liveSheetMsg = useMemo(() => {
+    if (!sheetMsg) return null;
+    if (!sheetMsg._id) return sheetMsg;
+    return msgs.find((x) => x._id === sheetMsg._id) || sheetMsg;
+  }, [sheetMsg, msgs]);
+
   return (
     <div className="space-y-3">
       <section className="chat-glass-shell flex flex-col">
@@ -486,7 +892,7 @@ export default function Chat() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                30-day history · React with emojis, run live polls, and type <span className="font-semibold text-brand-600 dark:text-accent-400">@username</span> to tag classmates
+                30-day history · Slide a text to reply, double-tap to ❤️, tap for reactions &amp; report
               </p>
             </div>
 
@@ -548,8 +954,8 @@ export default function Chat() {
           )}
         </header>
 
-        {/* Inline Notice Bar */}
-        {(!user || note) && (
+        {/* Inline Notice / Toast Bar */}
+        {(!user || note || toast) && (
           <div className="px-4 sm:px-5 pt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             {!user && (
               <span className="text-amber-700 dark:text-amber-300 font-medium">
@@ -560,16 +966,18 @@ export default function Chat() {
             {note && (
               <span className="text-red-600 dark:text-red-400 font-medium anim-fade-in">{note}</span>
             )}
+            {toast && (
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold anim-fade-in">{toast}</span>
+            )}
           </div>
         )}
 
-        {/* Liquid-Glass Message Stream */}
+        {/* Message Stream */}
         <div className="relative">
           <div
             ref={streamRef}
             onScroll={onStreamScroll}
-            onClick={() => setActiveActionId(null)}
-            className="chat-glass-stream h-[58vh] sm:h-[520px] overflow-y-auto px-3 sm:px-5 py-4 scroll-smooth"
+            className="chat-glass-stream h-[58vh] sm:h-[520px] overflow-y-auto overflow-x-hidden px-3 sm:px-5 py-4 scroll-smooth"
           >
             {loading && msgs.length === 0 ? (
               <div className="space-y-3 py-4">
@@ -609,27 +1017,7 @@ export default function Chat() {
                     : new RegExp(`@${user}\\b`, 'i').test(m.message || ''))
                 );
                 const msgKey = m._id || `${m.createdAt || ''}-${i}`;
-                const pickerOpen = activeActionId === msgKey;
                 const reactions = Array.isArray(m.reactions) ? m.reactions.filter((r) => r.users?.length > 0) : [];
-
-                // Instagram-style grouped pill corner radii
-                const bubbleRadius = isPoll
-                  ? 'rounded-2xl !px-4 !py-3.5'
-                  : mine
-                    ? groupedPrev && groupedNext
-                      ? 'rounded-[22px] rounded-r-[6px]'
-                      : groupedPrev
-                        ? 'rounded-[22px] rounded-tr-[6px]'
-                        : groupedNext
-                          ? 'rounded-[22px] rounded-br-[6px]'
-                          : 'rounded-[22px] rounded-br-[8px]'
-                    : groupedPrev && groupedNext
-                      ? 'rounded-[22px] rounded-l-[6px]'
-                      : groupedPrev
-                        ? 'rounded-[22px] rounded-tl-[6px]'
-                        : groupedNext
-                          ? 'rounded-[22px] rounded-bl-[6px]'
-                          : 'rounded-[22px] rounded-bl-[8px]';
 
                 return (
                   <div key={msgKey}>
@@ -641,139 +1029,24 @@ export default function Chat() {
                       </div>
                     )}
 
-                    <div
-                      className={`group/msg flex flex-col ${mine ? 'items-end' : 'items-start'} ${
-                        groupedPrev ? (reactions.length > 0 ? 'mt-2' : 'mt-1') : 'mt-3.5 first:mt-0'
-                      }`}
-                    >
-                      {/* Sender header (only on first message of a group) */}
-                      {(!groupedPrev || isPoll) && (
-                        <div className={`flex items-center gap-2 mb-1 px-2 ${mine ? 'flex-row-reverse' : ''}`}>
-                          <Link
-                            to={`/profile/${encodeURIComponent(m.username)}`}
-                            className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-accent-400 transition-colors"
-                          >
-                            {mine ? 'You' : m.username}
-                          </Link>
-                          {m.createdAt && (
-                            <span className="text-[10px] opacity-50 tabular-nums">{fmtTime(m.createdAt)}</span>
-                          )}
-                          {isMentioned && (
-                            <span className="text-[10px] font-semibold text-brand-600 dark:text-accent-400">Tagged you</span>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Instagram-style row: full natural-width bubble + subtle reaction toggle icon */}
-                      <div className={`relative flex items-center gap-1.5 w-full ${mine ? 'flex-row-reverse' : 'flex-row'}`}>
-                        <div className={`relative max-w-[78%] sm:max-w-[68%] ${pickerOpen ? 'z-30' : 'z-10'}`}>
-                          {/* Floating Emoji Reaction Picker (absolute overlay — NEVER squishes message text) */}
-                          {user && pickerOpen && (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              className={`chat-glass-dock absolute ${i === 0 ? 'top-full mt-1.5' : 'bottom-full mb-1.5'} ${
-                                mine ? 'right-0' : 'left-0'
-                              } rounded-full px-1.5 py-1 flex items-center gap-0.5 z-30 shadow-xl anim-pop-in`}
-                            >
-                              {REACTION_SET.map((emoji) => {
-                                const already = reactions.some((r) => r.emoji === emoji && r.users.includes(user));
-                                return (
-                                  <button
-                                    key={emoji}
-                                    type="button"
-                                    title={`React ${emoji}`}
-                                    onClick={() => toggleReaction(m._id, emoji)}
-                                    className={`w-8 h-8 rounded-full grid place-items-center text-base hover:scale-125 active:scale-90 transition-transform cursor-pointer ${
-                                      already
-                                        ? 'bg-brand-600/20 dark:bg-accent-400/25 ring-1 ring-brand-500/40 dark:ring-accent-400/40'
-                                        : 'hover:bg-slate-900/8 dark:hover:bg-white/12'
-                                    }`}
-                                  >
-                                    {emoji}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-
-                          {/* Message Bubble */}
-                          <div
-                            onClick={(e) => {
-                              if (!user) return;
-                              e.stopPropagation();
-                              setActiveActionId(pickerOpen ? null : msgKey);
-                            }}
-                            className={`px-3.5 py-2 text-[15px] leading-[1.38] ${user ? 'cursor-pointer' : ''} ${bubbleRadius} ${
-                              isPoll
-                                ? 'chat-bubble-other'
-                                : mine
-                                  ? 'chat-bubble-mine'
-                                  : 'chat-bubble-other'
-                            } ${isMentioned ? 'chat-bubble-mentioned' : ''}`}
-                          >
-                            {isPoll ? (
-                              <PollCard msg={m} user={user} onVote={votePoll} />
-                            ) : (
-                              <MessageText text={m.message} currentUser={user} mine={mine} />
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Instagram-style Reaction Toggle Button (compact icon beside bubble, no Reply text) */}
-                        {user && (
-                          <button
-                            type="button"
-                            aria-label="Toggle reactions"
-                            aria-expanded={pickerOpen}
-                            title="React"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveActionId(pickerOpen ? null : msgKey);
-                            }}
-                            className={`w-7 h-7 rounded-full grid place-items-center shrink-0 transition-all cursor-pointer active:scale-90 ${
-                              pickerOpen
-                                ? 'opacity-100 bg-brand-600/15 dark:bg-accent-400/20 text-brand-600 dark:text-accent-400'
-                                : 'opacity-45 sm:opacity-0 sm:group-hover/msg:opacity-80 hover:!opacity-100 hover:bg-slate-900/8 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
-                            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <circle cx="12" cy="12" r="9" />
-                              <path d="M8.5 14.5s1.3 1.7 3.5 1.7 3.5-1.7 3.5-1.7" />
-                              <circle cx="9.2" cy="10" r="0.8" fill="currentColor" stroke="none" />
-                              <circle cx="14.8" cy="10" r="0.8" fill="currentColor" stroke="none" />
-                            </svg>
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Instagram-style tucked reaction pills right under the bubble */}
-                      {reactions.length > 0 && (
-                        <div className={`relative z-20 flex flex-wrap gap-1 -mt-1.5 mb-0.5 px-2 ${mine ? 'justify-end' : 'justify-start'}`}>
-                          {reactions.map((r) => {
-                            const reacted = Boolean(user && r.users.includes(user));
-                            return (
-                              <button
-                                key={`${msgKey}-${r.emoji}`}
-                                type="button"
-                                title={r.users.join(', ')}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleReaction(m._id, r.emoji);
-                                }}
-                                className={`chat-react-pop inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums border shadow-sm transition-all active:scale-90 cursor-pointer ${
-                                  reacted
-                                    ? 'bg-brand-600/20 dark:bg-slate-800 border-brand-500/60 dark:border-accent-400/60 text-brand-700 dark:text-accent-300'
-                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400/50'
-                                }`}
-                              >
-                                <span>{r.emoji}</span>
-                                {r.users.length > 1 && <span>{r.users.length}</span>}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
+                    <InstaMessageRow
+                      m={m}
+                      msgKey={msgKey}
+                      mine={mine}
+                      isPoll={isPoll}
+                      groupedPrev={groupedPrev}
+                      groupedNext={groupedNext}
+                      isMentioned={isMentioned}
+                      reactions={reactions}
+                      user={user}
+                      onStartReply={startReply}
+                      onToggleReaction={toggleReaction}
+                      onOpenSheet={(msg) => {
+                        setReportStep(false);
+                        setSheetMsg(msg);
+                      }}
+                      onVotePoll={votePoll}
+                    />
                   </div>
                 );
               })
@@ -808,7 +1081,7 @@ export default function Chat() {
           </div>
         )}
 
-        {/* Inline Liquid-Glass Poll Creator Drawer */}
+        {/* Inline Poll Creator Drawer */}
         {pollOpen && user && (
           <form onSubmit={submitPoll} className="mx-3 sm:mx-4 mb-3 p-4 rounded-2xl chat-glass-popover space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -876,7 +1149,7 @@ export default function Chat() {
           </form>
         )}
 
-        {/* Liquid-Glass Composer Footer */}
+        {/* Composer Footer */}
         <div className="p-3 sm:p-4 pt-2 relative">
           {/* @username Mention Autocomplete Popover */}
           {mentionQuery !== null && mentionResults.length > 0 && (
@@ -910,6 +1183,28 @@ export default function Chat() {
             </div>
           )}
 
+          {/* Instagram-style active Reply bar above the composer */}
+          {replyTo && (
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-xl px-3 py-2 bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 text-xs anim-fade-in">
+              <div className="min-w-0 border-l-2 border-brand-600 dark:border-accent-400 pl-2.5">
+                <p className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                  Replying to @{replyTo.username}
+                </p>
+                <p className="text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  {replyTo.snippet}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReplyTo(null)}
+                className="w-7 h-7 rounded-full grid place-items-center text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800 shrink-0 cursor-pointer"
+                aria-label="Cancel reply"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           <form onSubmit={send} className="chat-glass-composer rounded-2xl p-1.5 flex items-center gap-1.5">
             <button
               type="button"
@@ -937,7 +1232,7 @@ export default function Chat() {
               value={text}
               onChange={(e) => handleTextChange(e.target.value)}
               onKeyDown={onComposerKeyDown}
-              placeholder={user ? 'Message campus… type @ to tag someone' : 'Login to join the live discussion…'}
+              placeholder={user ? 'Message campus…' : 'Login to join the live discussion…'}
               maxLength={1000}
               disabled={!user}
             />
@@ -951,6 +1246,165 @@ export default function Chat() {
           </form>
         </div>
       </section>
+
+      {/* Pure Instagram Focused Message Sheet: Emoji Bar + Bubble Preview + Bottom Actions (with Report) */}
+      {liveSheetMsg && user && createPortal(
+        <div
+          className="fixed inset-0 z-[70] flex flex-col justify-end sm:justify-center items-center bg-slate-950/60 backdrop-blur-md p-4"
+          onClick={() => { setSheetMsg(null); setReportStep(false); }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Message reactions and actions"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm space-y-3 anim-pop-in"
+          >
+            {/* 1. Floating Emoji Reaction Bar (top) */}
+            <div className="flex justify-center">
+              <div className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 shadow-2xl">
+                {REACTION_SET.map((emoji) => {
+                  const already = (liveSheetMsg.reactions || []).some(
+                    (r) => r.emoji === emoji && r.users?.includes(user)
+                  );
+                  return (
+                    <button
+                      key={emoji}
+                      type="button"
+                      title={`React ${emoji}`}
+                      onClick={() => {
+                        toggleReaction(liveSheetMsg._id, emoji);
+                        setSheetMsg(null);
+                        setReportStep(false);
+                      }}
+                      className={`w-10 h-10 rounded-full grid place-items-center text-xl hover:scale-125 active:scale-90 transition-transform cursor-pointer ${
+                        already
+                          ? 'bg-brand-600/15 dark:bg-accent-400/20 ring-1 ring-brand-500/50 dark:ring-accent-400/50'
+                          : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {emoji}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Highlighted Message Preview (middle) */}
+            <div className={`flex ${liveSheetMsg.username === user ? 'justify-end' : 'justify-start'}`}>
+              <div
+                className={`max-w-[85%] rounded-[22px] px-4 py-2.5 text-[15px] leading-snug shadow-xl ${
+                  liveSheetMsg.username === user
+                    ? 'chat-bubble-mine rounded-br-[8px]'
+                    : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-bl-[8px]'
+                }`}
+              >
+                <p className="text-[11px] font-semibold opacity-70 mb-0.5">
+                  {liveSheetMsg.username === user ? 'You' : `@${liveSheetMsg.username}`}
+                </p>
+                <p className="whitespace-pre-wrap break-words line-clamp-4">
+                  {liveSheetMsg.kind === 'poll' && liveSheetMsg.poll
+                    ? `Poll: ${liveSheetMsg.poll.question}`
+                    : liveSheetMsg.message}
+                </p>
+              </div>
+            </div>
+
+            {/* 3. Instagram Bottom Action Menu (with Report section at bottom) */}
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden divide-y divide-slate-200/80 dark:divide-slate-800">
+              {!reportStep ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => startReply(liveSheetMsg)}
+                    className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/70 active:bg-slate-100 dark:active:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <span>Reply</span>
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 opacity-70" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 14 4 9l5-5" />
+                      <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => copyMessageText(liveSheetMsg)}
+                    className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/70 active:bg-slate-100 dark:active:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <span>Copy text</span>
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 opacity-70" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                  </button>
+
+                  {liveSheetMsg.username !== user && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        insertMention(liveSheetMsg.username);
+                        setSheetMsg(null);
+                        setReportStep(false);
+                      }}
+                      className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/70 active:bg-slate-100 dark:active:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                      <span>Tag @{liveSheetMsg.username}</span>
+                      <span className="text-sm font-bold opacity-70">@</span>
+                    </button>
+                  )}
+
+                  {/* Report section at the bottom — pure Insta style */}
+                  {liveSheetMsg.username !== user && liveSheetMsg._id && (
+                    <button
+                      type="button"
+                      onClick={() => setReportStep(true)}
+                      className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50/70 dark:hover:bg-red-950/30 active:bg-red-100/70 dark:active:bg-red-950/50 transition-colors cursor-pointer"
+                    >
+                      <span>Report</span>
+                      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                        <line x1="4" y1="22" x2="4" y2="15" />
+                      </svg>
+                    </button>
+                  )}
+                </>
+              ) : (
+                <div className="p-3 space-y-2">
+                  <div className="flex items-center justify-between px-1">
+                    <p className="text-xs font-bold uppercase tracking-wide text-red-600 dark:text-red-400">
+                      Report message
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setReportStep(false)}
+                      className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                      Back
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 px-1">
+                    Why are you reporting this message?
+                  </p>
+                  <div className="space-y-1.5 pt-0.5">
+                    {REPORT_REASONS.map((reason) => (
+                      <button
+                        key={reason}
+                        type="button"
+                        disabled={reportBusy}
+                        onClick={() => submitReport(reason)}
+                        className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 hover:border-red-400/60 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        {reason}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

@@ -632,6 +632,22 @@ input[type="checkbox"]:active { transform: scale(.8); }
   box-shadow: 0 0 0 4px rgba(163, 230, 53, 0.08), 0 12px 28px -12px rgba(0, 0, 0, 0.65);
 }
 
+@keyframes cc-heart-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
+  35% { opacity: 1; transform: translate(-50%, -50%) scale(1.22); }
+  70% { opacity: 1; transform: translate(-50%, -62%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -88%) scale(1.08); }
+}
+.chat-heart-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  z-index: 30;
+  font-size: 1.85rem;
+  filter: drop-shadow(0 6px 14px rgba(244, 63, 94, 0.45));
+  animation: cc-heart-burst 0.65s var(--e) forwards;
+}
 .chat-react-pop {
   animation: cc-react-pop 0.24s var(--e-spring) both;
 }
@@ -655,7 +671,7 @@ input[type="checkbox"]:active { transform: scale(.8); }
   .hello-stroke { stroke-dashoffset: 0; opacity: 1; animation: none !important; }
   .page-enter, .anim-fade-up, .anim-fade-in, .anim-fade-out, .anim-slide-in, .drawer-slide-in, .anim-pop, .anim-pop-in,
   .pop-in, .pop-out, .bubble-in, .nudge, .theme-icon, .tab-item.active svg,
-  .chat-react-pop, .chat-typing-dot, .chat-glass-popover { animation: none; }
+  .chat-react-pop, .chat-heart-burst, .chat-typing-dot, .chat-glass-popover { animation: none; }
   .orb, .marquee-track, .hurry, .hurry-blink, .pointer, .pointer::before, .pointer::after, .toggle-star { animation: none; }
   .btn-primary::after { display: none; }
   .reveal { opacity: 1; translate: none; transition: none; }

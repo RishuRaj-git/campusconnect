@@ -24,6 +24,12 @@ const replyPreviewSchema = new mongoose.Schema({
   snippet: { type: String, default: '', maxlength: 140 }
 }, { _id: false });
 
+const chatReportSchema = new mongoose.Schema({
+  reporter: { type: String, required: true, maxlength: 40 },
+  reason: { type: String, required: true, maxlength: 80 },
+  createdAt: { type: Date, default: Date.now }
+}, { _id: false });
+
 const chatMessageSchema = new mongoose.Schema({
   username: { type: String, required: true },
   kind: { type: String, enum: ['text', 'poll'], default: 'text' },
@@ -32,6 +38,7 @@ const chatMessageSchema = new mongoose.Schema({
   replyTo: { type: replyPreviewSchema, default: undefined },
   reactions: { type: [reactionSchema], default: [] },
   poll: { type: pollSchema, default: undefined },
+  reports: { type: [chatReportSchema], default: [] },
   createdAt: { type: Date, default: Date.now, expires: THIRTY_DAYS_SEC } // 30-day TTL
 });
 
