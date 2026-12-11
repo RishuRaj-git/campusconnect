@@ -18,7 +18,7 @@ export function PrivacyPolicy() {
 
       <section className="space-y-1 text-sm">
         <h2 className="font-bold">2. How content is stored</h2>
-        <p>Text lives in our MongoDB database. Group chat messages auto-delete after 48 hours; DMs, posts and uploads stay until you (or an admin) delete them. Uploaded files are stored on Cloudinary under our account.</p>
+        <p>Text lives in our MongoDB database. Group chat messages stay available for 30 days before auto-deleting; DMs, posts and uploads stay until you (or an admin) delete them. Uploaded files are stored on Cloudinary under our account.</p>
       </section>
 
       <section className="space-y-1 text-sm">

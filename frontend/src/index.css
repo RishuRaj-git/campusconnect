@@ -439,17 +439,193 @@ input[type="checkbox"]:active { transform: scale(.8); }
     inset 0 1px 1px rgba(255, 255, 255, 0.6);
 }
 
+/* ---------- Fluid liquid-glass Discussion Chat ---------- */
+@keyframes cc-react-pop {
+  0% { opacity: 0; transform: scale(0.72) translateY(4px); }
+  60% { opacity: 1; transform: scale(1.12) translateY(-1px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes cc-typing-wave {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+@keyframes cc-glass-enter {
+  0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.chat-glass-shell {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.66));
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 22px 48px -24px rgba(15, 23, 42, 0.16),
+    0 4px 16px -6px rgba(79, 70, 229, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.dark .chat-glass-shell {
+  background: linear-gradient(165deg, rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.62));
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow:
+    0 26px 56px -22px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.chat-glass-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.42));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+.dark .chat-glass-header {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.52), rgba(15, 23, 42, 0.25));
+  border-bottom-color: rgba(148, 163, 184, 0.12);
+}
+
+.chat-glass-stream {
+  background:
+    radial-gradient(ellipse 65% 45% at 12% 8%, rgba(99, 102, 241, 0.06), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 88% 92%, rgba(236, 72, 153, 0.05), transparent 65%),
+    rgba(248, 250, 252, 0.58);
+}
+.dark .chat-glass-stream {
+  background:
+    radial-gradient(ellipse 65% 45% at 12% 8%, rgba(99, 102, 241, 0.1), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 88% 92%, rgba(168, 85, 247, 0.09), transparent 65%),
+    rgba(2, 6, 23, 0.46);
+}
+
+.chat-bubble-mine {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.94), rgba(124, 58, 237, 0.92));
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 10px 24px -12px rgba(79, 70, 229, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.18s var(--e), box-shadow 0.2s ease;
+}
+.chat-bubble-mine:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 28px -12px rgba(79, 70, 229, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+.chat-bubble-other {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(248, 250, 252, 0.78));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(203, 213, 225, 0.65);
+  box-shadow:
+    0 8px 20px -14px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition: transform 0.18s var(--e), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.dark .chat-bubble-other {
+  background: linear-gradient(160deg, rgba(30, 41, 59, 0.82), rgba(15, 23, 42, 0.72));
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow:
+    0 10px 24px -14px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.chat-bubble-other:hover {
+  transform: translateY(-1px);
+  border-color: rgba(99, 102, 241, 0.35);
+}
+
+.chat-bubble-mentioned {
+  box-shadow:
+    0 0 0 1.5px rgba(99, 102, 241, 0.5),
+    0 12px 26px -14px rgba(79, 70, 229, 0.35);
+}
+.dark .chat-bubble-mentioned {
+  box-shadow:
+    0 0 0 1.5px rgba(163, 230, 53, 0.45),
+    0 12px 28px -14px rgba(163, 230, 53, 0.2);
+}
+
+.chat-glass-dock {
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid rgba(203, 213, 225, 0.75);
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.dark .chat-glass-dock {
+  background: rgba(15, 23, 42, 0.88);
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.chat-glass-popover {
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(203, 213, 225, 0.8);
+  box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 1);
+  animation: cc-glass-enter 0.2s var(--e-spring) both;
+}
+.dark .chat-glass-popover {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow: 0 22px 44px -14px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.chat-glass-composer {
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  border: 1px solid rgba(203, 213, 225, 0.75);
+  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition: border-color 0.2s ease, box-shadow 0.22s ease;
+}
+.chat-glass-composer:focus-within {
+  border-color: rgba(99, 102, 241, 0.6);
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12), 0 12px 28px -12px rgba(79, 70, 229, 0.24);
+}
+.dark .chat-glass-composer {
+  background: rgba(15, 23, 42, 0.74);
+  border-color: rgba(148, 163, 184, 0.2);
+  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.dark .chat-glass-composer:focus-within {
+  border-color: rgba(163, 230, 53, 0.45);
+  box-shadow: 0 0 0 4px rgba(163, 230, 53, 0.08), 0 12px 28px -12px rgba(0, 0, 0, 0.65);
+}
+
+.chat-react-pop {
+  animation: cc-react-pop 0.24s var(--e-spring) both;
+}
+.chat-poll-fill {
+  transform-origin: left center;
+  transition: transform 0.5s var(--e);
+}
+.chat-typing-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: cc-typing-wave 1.15s ease-in-out infinite;
+}
+
 /* ---------- Reduced motion: keep color/state changes, kill the movement ---------- */
 @media (prefers-reduced-motion: reduce) {
   .intro-sheen, .aurora-blob, .fluid-word, .search-bar-gloss::before, .search-bar-gloss::after { animation: none; }
   .intro-sub-tag, .intro-sub-meta, .intro-skip { opacity: 1; transform: none; filter: none; animation: none; }
   .hello-stroke { stroke-dashoffset: 0; opacity: 1; animation: none !important; }
   .page-enter, .anim-fade-up, .anim-fade-in, .anim-fade-out, .anim-slide-in, .anim-pop, .anim-pop-in,
-  .pop-in, .pop-out, .bubble-in, .nudge, .theme-icon, .tab-item.active svg { animation: none; }
+  .pop-in, .pop-out, .bubble-in, .nudge, .theme-icon, .tab-item.active svg,
+  .chat-react-pop, .chat-typing-dot, .chat-glass-popover { animation: none; }
   .orb, .marquee-track, .hurry, .hurry-blink, .pointer, .pointer::before, .pointer::after, .toggle-star { animation: none; }
   .btn-primary::after { display: none; }
   .reveal { opacity: 1; translate: none; transition: none; }
-  .lift:hover, .row-hover:hover, .btn-primary:hover, .btn-ghost:hover, .toggle:hover, .search-bar-gloss:hover { transform: none; translate: none; }
+  .lift:hover, .row-hover:hover, .btn-primary:hover, .btn-ghost:hover, .toggle:hover, .search-bar-gloss:hover,
+  .chat-bubble-mine:hover, .chat-bubble-other:hover { transform: none; translate: none; }
   .nav-link:hover svg, .brand-mark:hover { transform: none; }
   input[type="checkbox"]:active { transform: none; }
 }

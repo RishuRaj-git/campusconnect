@@ -1,9 +1,38 @@
 const mongoose = require('mongoose');
 
+const THIRTY_DAYS_SEC = 60 * 60 * 24 * 30; // 2,592,000 seconds
+
+const reactionSchema = new mongoose.Schema({
+  emoji: { type: String, required: true, maxlength: 16 },
+  users: [{ type: String }]
+}, { _id: false });
+
+const pollOptionSchema = new mongoose.Schema({
+  text: { type: String, required: true, maxlength: 80 },
+  votes: [{ type: String }]
+}, { _id: false });
+
+const pollSchema = new mongoose.Schema({
+  question: { type: String, required: true, maxlength: 180 },
+  allowMultiple: { type: Boolean, default: false },
+  options: { type: [pollOptionSchema], default: [] }
+}, { _id: false });
+
+const replyPreviewSchema = new mongoose.Schema({
+  messageId: { type: String, default: '' },
+  username: { type: String, default: '' },
+  snippet: { type: String, default: '', maxlength: 140 }
+}, { _id: false });
+
 const chatMessageSchema = new mongoose.Schema({
   username: { type: String, required: true },
-  message: { type: String, required: true, maxlength: 1000 },
-  createdAt: { type: Date, default: Date.now, expires: 172800 } // 48h TTL
+  kind: { type: String, enum: ['text', 'poll'], default: 'text' },
+  message: { type: String, default: '', maxlength: 1000 },
+  mentions: [{ type: String }],
+  replyTo: { type: replyPreviewSchema, default: undefined },
+  reactions: { type: [reactionSchema], default: [] },
+  poll: { type: pollSchema, default: undefined },
+  createdAt: { type: Date, default: Date.now, expires: THIRTY_DAYS_SEC } // 30-day TTL
 });
 
 const conversationSchema = new mongoose.Schema({
@@ -32,16 +61,17 @@ directMessageSchema.index({ conversationId: 1, createdAt: -1 });
 
 const notificationSchema = new mongoose.Schema({
   recipient: { type: String, required: true },
-  type: { type: String, enum: ['comment', 'like', 'dm'], required: true },
+  type: { type: String, enum: ['comment', 'like', 'dm', 'mention'], required: true },
   fromUser: { type: String, required: true },
   refId: { type: String, default: '' },
   text: { type: String, required: true },
   read: { type: Boolean, default: false },
-  createdAt: { type: Date, default: Date.now, expires: 60 * 60 * 24 * 30 } // 30 days
+  createdAt: { type: Date, default: Date.now, expires: THIRTY_DAYS_SEC } // 30 days
 });
 notificationSchema.index({ recipient: 1, createdAt: -1 });
 
 module.exports = {
+  THIRTY_DAYS_SEC,
   ChatMessage: mongoose.model('ChatMessage', chatMessageSchema),
   Conversation: mongoose.model('Conversation', conversationSchema),
   DirectMessage: mongoose.model('DirectMessage', directMessageSchema),

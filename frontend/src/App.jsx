@@ -11,7 +11,7 @@ import useReveal from './hooks/useReveal';
 import { usePageMeta } from './hooks/usePageMeta';
 
 // Code-split secondary routes so initial home page loads minimal JS
-const Chat = lazy(() => import('./pages/Features').then((m) => ({ default: m.Chat })));
+const Chat = lazy(() => import('./pages/Chat'));
 const DMs = lazy(() => import('./pages/Features').then((m) => ({ default: m.DMs })));
 const PYQ = lazy(() => import('./pages/Features').then((m) => ({ default: m.PYQ })));
 const Profile = lazy(() => import('./pages/Profile'));

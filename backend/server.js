@@ -90,6 +90,15 @@ async function connectDB() {
       socketTimeoutMS: 30000
     });
     console.log('✅ MongoDB connected');
+    // Upgrade existing 48h TTL index on chatmessages to 30 days (2,592,000s) seamlessly
+    try {
+      await mongoose.connection.db.command({
+        collMod: 'chatmessages',
+        index: { keyPattern: { createdAt: 1 }, expireAfterSeconds: 60 * 60 * 24 * 30 }
+      });
+    } catch {
+      // Collection or index may not exist yet; Mongoose will create it with 30-day TTL.
+    }
   } catch (e) {
     console.warn(`⚠️ MongoDB not connected — some features may not work (${e.message})`);
   }
@@ -108,15 +117,59 @@ const User = require('./models/User');
 const { getUserStatus } = require('./middleware/auth');
 const { containsAbuse } = require('./utils/profanity');
 const { createBucket } = require('./utils/rateLimit');
-const { ChatMessage, Conversation, DirectMessage, Notification } = require('./models/Chat');
+const { THIRTY_DAYS_SEC, ChatMessage, Conversation, DirectMessage, Notification } = require('./models/Chat');
 
 // Overload guards: HTTP limiter above doesn't cover Socket.io, so:
 // - max 30 socket connections/min per IP (reconnect storms)
 // - max 5 chat/DM sends per 10s per user (spam floods)
+// - max 25 reactions/votes per 10s per user
 const connBucket = createBucket({ max: 30, windowMs: 60 * 1000 });
 const msgBucket = createBucket({ max: 5, windowMs: 10 * 1000 });
+const interactBucket = createBucket({ max: 25, windowMs: 10 * 1000 });
+const ALLOWED_REACTIONS = new Set(['👍', '🔥', '😂', '❤️', '😮', '🎉']);
 // Copy-paste guard: identical message from the same user within 30s is spam
 const lastChat = new Map(); // username -> { text, at }
+// Live online presence: username -> Set<socketId>
+const onlineUsers = new Map();
+
+function broadcastPresence() {
+  const users = Array.from(onlineUsers.keys()).sort((a, b) => a.localeCompare(b));
+  io.emit('chat presence', { users, count: users.length });
+}
+
+function extractMentions(text, sender) {
+  const found = new Set();
+  const rx = /(?:^|[\s(])@([a-zA-Z0-9_]{3,20})\b/g;
+  let m;
+  while ((m = rx.exec(String(text || ''))) !== null && found.size < 5) {
+    const handle = m[1];
+    if (handle.toLowerCase() !== String(sender || '').toLowerCase()) found.add(handle);
+  }
+  return Array.from(found);
+}
+
+async function resolveAndNotifyMentions(handles, sender, refId, previewText) {
+  if (!handles.length || mongoose.connection.readyState !== 1) return [];
+  const rxList = handles.map((h) => new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+  const users = await User.find({ username: { $in: rxList }, isBanned: { $ne: true } })
+    .select('username')
+    .lean();
+  const verified = users.map((u) => u.username).filter((u) => u !== sender);
+  if (!verified.length) return [];
+  const snippet = String(previewText || '').slice(0, 70);
+  await Promise.all(
+    verified.map((recipient) =>
+      Notification.create({
+        recipient,
+        type: 'mention',
+        fromUser: sender,
+        refId: String(refId || ''),
+        text: `${sender} tagged you in Live Chat: "${snippet}"`
+      }).then((n) => io.to(`user:${recipient}`).emit('notification', n)).catch(() => {})
+    )
+  );
+  return verified;
+}
 
 app.get('/api/health', (req, res) => res.json({
   ok: true,
@@ -136,6 +189,7 @@ app.use('/api/exams', require('./routes/exams'));
 app.use('/api/confessions', require('./routes/confessions'));
 app.use('/api/search', require('./routes/search'));
 app.use('/api/saved', require('./routes/saved'));
+app.use('/api/chat', require('./routes/chat'));
 
 // Unknown /api route → JSON (not the SPA fallback below)
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
@@ -193,7 +247,7 @@ app.use((err, req, res, next) => {
     if (req.method === 'GET') {
       if (req.path === '/api/pyq/meta') return res.json({ branches: [], subjects: [], years: [] });
       if (req.path === '/api/admin/stats') return res.json({ userCount: 0, discussionCount: 0, pyqCount: 0, chatMessageCount: 0 });
-      if (req.path === '/api/pyq' || req.path === '/api/saved') return res.json([]);
+      if (req.path === '/api/pyq' || req.path === '/api/saved' || req.path.startsWith('/api/chat/')) return res.json([]);
       if (req.path === '/api/search') return res.json({ query: '', total: 0, discussions: [], pyqs: [], teachers: [], confessions: [], exams: [] });
       return res.json(req.path.endsWith('s') || req.path.endsWith('s/') ? [] : {});
     }
@@ -249,14 +303,32 @@ io.on('connection', async (socket) => {
   // (Trusting a client-sent username here would let anyone eavesdrop on
   // someone else's DMs and notifications.)
   const username = socket.data.user?.username;
-  if (username) { socket.join(`user:${username}`); socket.data.username = username; }
+  if (username) {
+    socket.join(`user:${username}`);
+    socket.data.username = username;
+    if (!onlineUsers.has(username)) onlineUsers.set(username, new Set());
+    onlineUsers.get(username).add(socket.id);
+    broadcastPresence();
+  } else {
+    socket.emit('chat presence', { users: Array.from(onlineUsers.keys()).sort(), count: onlineUsers.size });
+  }
+
+  socket.on('disconnect', () => {
+    if (username && onlineUsers.has(username)) {
+      const set = onlineUsers.get(username);
+      set.delete(socket.id);
+      if (set.size === 0) onlineUsers.delete(username);
+      broadcastPresence();
+    }
+  });
 
   const sendChatHistory = () => {
     if (mongoose.connection.readyState !== 1) {
       socket.emit('chat history', []);
       return;
     }
-    ChatMessage.find().sort({ createdAt: -1 }).limit(50).lean()
+    const since = new Date(Date.now() - THIRTY_DAYS_SEC * 1000);
+    ChatMessage.find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).limit(150).lean()
       .then((history) => socket.emit('chat history', history.reverse()))
       .catch((e) => console.error('chat history error:', e.message));
   };
@@ -293,15 +365,185 @@ io.on('connection', async (socket) => {
         }
       }
       if (containsAbuse(cleanMsg)) { socket.emit('chat message blocked', { reason: 'Please keep it respectful.' }); return; }
-      const payload = { username: name, message: cleanMsg, createdAt: new Date() };
-      io.emit('chat message', payload);
+
+      let replyTo;
+      if (data.replyTo && typeof data.replyTo === 'object') {
+        const rUser = String(data.replyTo.username || '').slice(0, 24).trim();
+        const rSnippet = String(data.replyTo.snippet || '').slice(0, 140).trim();
+        const rId = String(data.replyTo.messageId || '').slice(0, 40).trim();
+        if (rUser && rSnippet) replyTo = { messageId: rId, username: rUser, snippet: rSnippet };
+      }
+
+      const candidateMentions = extractMentions(cleanMsg, name);
+      const docPayload = {
+        username: name,
+        kind: 'text',
+        message: cleanMsg,
+        mentions: candidateMentions,
+        ...(replyTo ? { replyTo } : {}),
+        reactions: [],
+        createdAt: new Date()
+      };
+
       if (mongoose.connection.readyState === 1) {
-        await ChatMessage.create(payload);
+        const saved = await ChatMessage.create(docPayload);
+        const verified = await resolveAndNotifyMentions(candidateMentions, name, saved._id, cleanMsg);
+        if (verified.length !== candidateMentions.length) {
+          saved.mentions = verified;
+          await saved.save().catch(() => {});
+        }
+        io.emit('chat message', saved.toObject());
+      } else {
+        io.emit('chat message', { ...docPayload, _id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` });
       }
     } catch (e) {
       console.error('chat error', e);
       socket.emit('chat message blocked', { reason: 'Message could not be sent. Try again.' });
     }
+  });
+
+  socket.on('chat poll', async (raw) => {
+    try {
+      const data = raw && typeof raw === 'object' ? raw : {};
+      const name = socket.data.username;
+      const userId = socket.data.user?.id;
+      if (!name || !userId) { socket.emit('chat message blocked', { reason: 'Login to create a poll.' }); return; }
+      if (!msgBucket.take(`chat:${name}`)) { socket.emit('chat message blocked', { reason: 'Slow down — wait a few seconds before creating another poll.' }); return; }
+
+      const question = String(data.question || '').slice(0, 180).trim();
+      const rawOptions = Array.isArray(data.options) ? data.options : [];
+      const seen = new Set();
+      const cleanOptions = [];
+      for (const opt of rawOptions) {
+        const t = String(opt || '').slice(0, 80).trim();
+        if (t && !seen.has(t.toLowerCase()) && cleanOptions.length < 5) {
+          seen.add(t.toLowerCase());
+          cleanOptions.push({ text: t, votes: [] });
+        }
+      }
+      if (question.length < 3 || cleanOptions.length < 2) {
+        socket.emit('chat message blocked', { reason: 'Polls need a question (3+ chars) and at least 2 unique options.' });
+        return;
+      }
+      if (containsAbuse(question) || cleanOptions.some((o) => containsAbuse(o.text))) {
+        socket.emit('chat message blocked', { reason: 'Please keep poll text respectful.' });
+        return;
+      }
+      if (mongoose.connection.readyState === 1) {
+        const status = await getUserStatus(userId);
+        if (!status.exists || status.isBanned) {
+          socket.emit('chat message blocked', { reason: 'Your account has been suspended.' });
+          socket.disconnect(true);
+          return;
+        }
+      }
+
+      const candidateMentions = extractMentions(question, name);
+      const docPayload = {
+        username: name,
+        kind: 'poll',
+        message: question,
+        mentions: candidateMentions,
+        reactions: [],
+        poll: {
+          question,
+          allowMultiple: Boolean(data.allowMultiple),
+          options: cleanOptions
+        },
+        createdAt: new Date()
+      };
+
+      if (mongoose.connection.readyState === 1) {
+        const saved = await ChatMessage.create(docPayload);
+        await resolveAndNotifyMentions(candidateMentions, name, saved._id, `Poll: ${question}`);
+        io.emit('chat message', saved.toObject());
+      } else {
+        io.emit('chat message', { ...docPayload, _id: `local-poll-${Date.now()}` });
+      }
+    } catch (e) {
+      console.error('chat poll error', e);
+      socket.emit('chat message blocked', { reason: 'Poll could not be created. Try again.' });
+    }
+  });
+
+  socket.on('chat reaction', async (raw) => {
+    try {
+      const data = raw && typeof raw === 'object' ? raw : {};
+      const name = socket.data.username;
+      const userId = socket.data.user?.id;
+      if (!name || !userId) { socket.emit('chat message blocked', { reason: 'Login to react.' }); return; }
+      const messageId = String(data.messageId || '');
+      const emoji = String(data.emoji || '');
+      if (!ALLOWED_REACTIONS.has(emoji) || !mongoose.isValidObjectId(messageId)) return;
+      if (!interactBucket.take(`react:${name}`)) return;
+      if (mongoose.connection.readyState !== 1) return;
+
+      const status = await getUserStatus(userId);
+      if (!status.exists || status.isBanned) return;
+
+      const msg = await ChatMessage.findById(messageId);
+      if (!msg) return;
+      const list = Array.isArray(msg.reactions) ? msg.reactions : [];
+      const existing = list.find((r) => r.emoji === emoji);
+      if (existing) {
+        const idx = existing.users.indexOf(name);
+        if (idx >= 0) existing.users.splice(idx, 1);
+        else existing.users.push(name);
+        msg.reactions = list.filter((r) => r.users.length > 0);
+      } else {
+        msg.reactions.push({ emoji, users: [name] });
+      }
+      await msg.save();
+      io.emit('chat message updated', { _id: String(msg._id), reactions: msg.reactions });
+    } catch (e) {
+      console.error('chat reaction error', e);
+    }
+  });
+
+  socket.on('chat poll vote', async (raw) => {
+    try {
+      const data = raw && typeof raw === 'object' ? raw : {};
+      const name = socket.data.username;
+      const userId = socket.data.user?.id;
+      if (!name || !userId) { socket.emit('chat message blocked', { reason: 'Login to vote in polls.' }); return; }
+      const messageId = String(data.messageId || '');
+      const optionIndex = Number(data.optionIndex);
+      if (!mongoose.isValidObjectId(messageId) || !Number.isInteger(optionIndex) || optionIndex < 0) return;
+      if (!interactBucket.take(`vote:${name}`)) return;
+      if (mongoose.connection.readyState !== 1) return;
+
+      const status = await getUserStatus(userId);
+      if (!status.exists || status.isBanned) return;
+
+      const msg = await ChatMessage.findById(messageId);
+      if (!msg || msg.kind !== 'poll' || !msg.poll || optionIndex >= msg.poll.options.length) return;
+
+      const targetOpt = msg.poll.options[optionIndex];
+      const alreadyVoted = targetOpt.votes.includes(name);
+
+      if (msg.poll.allowMultiple) {
+        if (alreadyVoted) targetOpt.votes = targetOpt.votes.filter((u) => u !== name);
+        else targetOpt.votes.push(name);
+      } else {
+        for (const opt of msg.poll.options) {
+          opt.votes = opt.votes.filter((u) => u !== name);
+        }
+        if (!alreadyVoted) targetOpt.votes.push(name);
+      }
+
+      msg.markModified('poll');
+      await msg.save();
+      io.emit('chat message updated', { _id: String(msg._id), poll: msg.poll });
+    } catch (e) {
+      console.error('chat poll vote error', e);
+    }
+  });
+
+  socket.on('chat typing', (raw) => {
+    const name = socket.data.username;
+    if (!name) return;
+    const typing = Boolean(raw && typeof raw === 'object' ? raw.typing : raw);
+    socket.broadcast.emit('chat typing', { username: name, typing });
   });
 
   socket.on('dm message', async (raw) => {

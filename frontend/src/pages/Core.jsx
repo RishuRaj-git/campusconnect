@@ -60,7 +60,7 @@ export function Home({ onReplayIntro, onOpenSearch }) {
   usePageMeta({ title: 'Where your campus talks', description: 'CampusConnect: live chat, Q&A, anonymous confessions, PYQ bank, teacher ratings and exam countdowns for your campus.' });
   return (
     <div className="space-y-4">
-      <section className="hero-stage px-5 sm:px-8 py-11 sm:py-16 text-center anim-fade-up">
+      <section className="hero-stage px-4 sm:px-8 py-8 sm:py-16 text-center anim-fade-up">
         <div aria-hidden className="hero-mesh">
           <div className="aurora-blob aurora-1" />
           <div className="aurora-blob aurora-2" />
@@ -68,20 +68,20 @@ export function Home({ onReplayIntro, onOpenSearch }) {
           <div className="aurora-blob aurora-4" />
         </div>
         <div className="relative z-10 max-w-2xl mx-auto">
-          <p className="font-['Caveat',cursive] text-2xl sm:text-3xl font-bold text-amber-100/95 drop-shadow-[0_2px_12px_rgba(253,224,71,0.35)] mb-1">
+          <p className="font-['Caveat',cursive] text-2xl sm:text-3xl font-bold text-amber-100/95 drop-shadow-[0_2px_12px_rgba(253,224,71,0.35)] mb-0.5 sm:mb-1">
             hello, welcome to
           </p>
           <h1><FluidWord size="hero" delay={0.08} className="fluid-aurora" /></h1>
-          <p className="text-white/85 mt-3.5 text-base sm:text-lg max-w-xl mx-auto" style={{ textWrap: 'balance' }}>
+          <p className="text-white/85 mt-2.5 sm:mt-3.5 text-sm sm:text-lg max-w-xl mx-auto leading-relaxed" style={{ textWrap: 'balance' }}>
             Where your campus talks — live group chat, Q&amp;A threads, anonymous confessions, previous year papers, teacher ratings, and exam countdowns.
           </p>
           {onOpenSearch && (
-            <div className="mt-6 flex justify-center">
+            <div className="mt-5 sm:mt-6 flex justify-center">
               <button
                 type="button"
                 onClick={onOpenSearch}
                 aria-label="Search CampusConnect"
-                className="search-bar-gloss search-bar-hero w-full max-w-lg flex items-center gap-3 px-5 py-3 text-left text-sm sm:text-[15px]"
+                className="search-bar-gloss search-bar-hero w-full max-w-lg flex items-center gap-2.5 sm:gap-3 px-4 sm:px-5 py-2.5 sm:py-3 text-left text-sm sm:text-[15px]"
               >
                 <svg viewBox="0 0 24 24" className="w-4 h-4 text-white/90 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="7" />
@@ -93,16 +93,16 @@ export function Home({ onReplayIntro, onOpenSearch }) {
               </button>
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mt-4 sm:mt-5">
             <Link
               to="/chat"
-              className="inline-flex items-center justify-center rounded-xl bg-white text-slate-950 hover:bg-white/92 active:scale-95 font-semibold px-6 py-2.5 shadow-lg shadow-black/25 transition-all duration-150 whitespace-nowrap"
+              className="inline-flex items-center justify-center rounded-xl bg-white text-slate-950 hover:bg-white/92 active:scale-95 font-semibold px-5 sm:px-6 py-2.5 text-sm sm:text-base shadow-lg shadow-black/25 transition-all duration-150 whitespace-nowrap"
             >
               Open Chat
             </Link>
             <Link
               to="/pyq"
-              className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/12 hover:bg-white/20 active:scale-95 text-white font-medium px-5 py-2.5 backdrop-blur-md transition-all duration-150 whitespace-nowrap"
+              className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/12 hover:bg-white/20 active:scale-95 text-white font-medium px-4 sm:px-5 py-2.5 text-sm sm:text-base backdrop-blur-md transition-all duration-150 whitespace-nowrap"
             >
               Browse PYQs
             </Link>
@@ -110,7 +110,7 @@ export function Home({ onReplayIntro, onOpenSearch }) {
               <button
                 type="button"
                 onClick={onReplayIntro}
-                className="text-sm font-medium text-white/75 hover:text-white px-3 py-2 transition-colors whitespace-nowrap"
+                className="text-xs sm:text-sm font-medium text-white/75 hover:text-white px-2.5 py-2 transition-colors whitespace-nowrap"
               >
                 ↻ Replay hello
               </button>
@@ -119,25 +119,25 @@ export function Home({ onReplayIntro, onOpenSearch }) {
         </div>
       </section>
       <ExamCountdown />
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {HOME_FEATURES.map((f, i) => (
           <Link
             key={f.to}
             to={f.to}
-            className="card lift reveal group flex items-center gap-3 !p-3.5"
+            className="card lift reveal group flex items-center gap-2.5 sm:gap-3 !p-3 sm:!p-3.5"
             style={{ '--d': `${Math.min(i, 7) * 45}ms` }}
           >
-            <span className={`w-10 h-10 rounded-xl bg-gradient-to-br ${f.grad} border text-lg grid place-items-center shrink-0 group-hover:scale-105 transition-transform`}>
+            <span className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br ${f.grad} border text-base sm:text-lg grid place-items-center shrink-0 group-hover:scale-105 transition-transform`}>
               {f.icon}
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="font-display font-bold text-[15px] leading-tight truncate">
+              <h3 className="font-display font-bold text-sm sm:text-[15px] leading-tight truncate">
                 {f.title}
                 {f.to === '/saved' && savedCount > 0 ? ` (${savedCount})` : ''}
               </h3>
-              <p className="text-xs opacity-70 truncate mt-0.5">{f.desc}</p>
+              <p className="text-[11px] sm:text-xs opacity-70 truncate mt-0.5">{f.desc}</p>
             </div>
-            <span aria-hidden className="text-slate-400 group-hover:text-brand-600 dark:group-hover:text-accent-400 group-hover:translate-x-0.5 transition-all shrink-0">→</span>
+            <span aria-hidden className="hidden sm:inline text-slate-400 group-hover:text-brand-600 dark:group-hover:text-accent-400 group-hover:translate-x-0.5 transition-all shrink-0">→</span>
           </Link>
         ))}
       </div>
