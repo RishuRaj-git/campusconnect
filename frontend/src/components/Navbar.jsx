@@ -301,12 +301,12 @@ export default function Navbar({ onOpenSearch }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-[86vw] max-w-sm h-full bg-white/92 dark:bg-slate-950/92 backdrop-blur-2xl border-l border-slate-200/80 dark:border-slate-800 shadow-2xl flex flex-col anim-slide-in"
+            className="w-[86vw] max-w-sm h-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl border-l border-slate-200/80 dark:border-slate-800 shadow-2xl flex flex-col anim-slide-in"
           >
             {/* Drawer Header */}
             <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-slate-200/70 dark:border-slate-800">
               <div className="min-w-0">
-                <p className="font-display font-bold text-lg tracking-tight">
+                <p className="font-display font-bold text-lg tracking-tight text-slate-900 dark:text-white">
                   Campus<span className="text-brand-600 dark:text-accent-400">Connect</span>
                 </p>
                 {user ? (
@@ -319,7 +319,7 @@ export default function Navbar({ onOpenSearch }) {
                 type="button"
                 onClick={() => setMenuOpen(false)}
                 aria-label="Close menu"
-                className="w-10 h-10 rounded-xl border border-slate-200/80 dark:border-slate-800 grid place-items-center text-slate-600 dark:text-slate-300 active:scale-95 transition-transform shrink-0"
+                className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 grid place-items-center text-slate-700 dark:text-slate-200 active:scale-95 transition-transform shrink-0"
               >
                 <svg {...iconProps} className="w-5 h-5"><path d="M6 6l12 12M18 6 6 18" /></svg>
               </button>
