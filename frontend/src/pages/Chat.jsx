@@ -73,7 +73,7 @@ function PollCard({ msg, user, onVote }) {
   const hasVotedAny = user ? uniqueVoters.has(user) : false;
 
   return (
-    <div className="space-y-2.5 min-w-[240px] sm:min-w-[310px] max-w-[390px]">
+    <div className="space-y-2.5 w-[min(320px,72vw)] sm:w-[340px] max-w-full">
       <div className="space-y-0.5">
         <p className="text-[11px] font-semibold tracking-wide opacity-65">
           Live Poll · {poll.allowMultiple ? 'Multiple choices' : 'Single choice'}
@@ -155,7 +155,6 @@ export default function Chat() {
 
   // Composer state
   const [text, setText] = useState('');
-  const [replyTo, setReplyTo] = useState(null);
   const [activeActionId, setActiveActionId] = useState(null);
 
   // Search 30-day history
@@ -417,13 +416,9 @@ export default function Chat() {
     if (!text.trim()) return;
     if (!user) { setNote('Login to join the campus discussion.'); return; }
     if (!socket || !socket.connected) { setNote('Connecting to live chat… try again in a second.'); return; }
-    socket.emit('chat message', {
-      message: text.trim(),
-      ...(replyTo ? { replyTo } : {})
-    });
+    socket.emit('chat message', { message: text.trim() });
     notifyTyping(false);
     setText('');
-    setReplyTo(null);
     setMentionQuery(null);
     setNote('');
     atBottomRef.current = true;
@@ -599,10 +594,13 @@ export default function Chat() {
             ) : (
               visibleMsgs.map((m, i) => {
                 const prev = i > 0 ? visibleMsgs[i - 1] : null;
+                const next = i < visibleMsgs.length - 1 ? visibleMsgs[i + 1] : null;
                 const showDay = !prev || dayKey(prev.createdAt) !== dayKey(m.createdAt);
+                const nextShowDay = next && dayKey(m.createdAt) !== dayKey(next.createdAt);
                 const mine = Boolean(user && m.username === user);
                 const isPoll = m.kind === 'poll' && m.poll;
-                const grouped = !showDay && !isPoll && prev && prev.username === m.username && prev.kind !== 'poll';
+                const groupedPrev = !showDay && !isPoll && prev && prev.username === m.username && prev.kind !== 'poll';
+                const groupedNext = !nextShowDay && !isPoll && next && next.username === m.username && next.kind !== 'poll';
                 const isMentioned = Boolean(
                   user &&
                   !mine &&
@@ -611,8 +609,27 @@ export default function Chat() {
                     : new RegExp(`@${user}\\b`, 'i').test(m.message || ''))
                 );
                 const msgKey = m._id || `${m.createdAt || ''}-${i}`;
-                const dockOpen = activeActionId === msgKey;
+                const pickerOpen = activeActionId === msgKey;
                 const reactions = Array.isArray(m.reactions) ? m.reactions.filter((r) => r.users?.length > 0) : [];
+
+                // Instagram-style grouped pill corner radii
+                const bubbleRadius = isPoll
+                  ? 'rounded-2xl !px-4 !py-3.5'
+                  : mine
+                    ? groupedPrev && groupedNext
+                      ? 'rounded-[22px] rounded-r-[6px]'
+                      : groupedPrev
+                        ? 'rounded-[22px] rounded-tr-[6px]'
+                        : groupedNext
+                          ? 'rounded-[22px] rounded-br-[6px]'
+                          : 'rounded-[22px] rounded-br-[8px]'
+                    : groupedPrev && groupedNext
+                      ? 'rounded-[22px] rounded-l-[6px]'
+                      : groupedPrev
+                        ? 'rounded-[22px] rounded-tl-[6px]'
+                        : groupedNext
+                          ? 'rounded-[22px] rounded-bl-[6px]'
+                          : 'rounded-[22px] rounded-bl-[8px]';
 
                 return (
                   <div key={msgKey}>
@@ -624,145 +641,138 @@ export default function Chat() {
                       </div>
                     )}
 
-                    <div className={`group/msg flex ${mine ? 'justify-end' : 'justify-start'} ${grouped ? 'mt-1.5' : 'mt-3.5 first:mt-0'}`}>
-                      <div className={`flex flex-col max-w-[88%] sm:max-w-[74%] bubble-in ${mine ? 'items-end' : 'items-start'}`}>
-                        {/* Sender header */}
-                        {(!grouped || isPoll) && (
-                          <div className={`flex items-center gap-2 mb-1 px-1 ${mine ? 'flex-row-reverse' : ''}`}>
-                            <Link
-                              to={`/profile/${encodeURIComponent(m.username)}`}
-                              className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-accent-400 transition-colors"
-                            >
-                              {mine ? 'You' : m.username}
-                            </Link>
-                            {m.createdAt && (
-                              <span className="text-[10px] opacity-50 tabular-nums">{fmtTime(m.createdAt)}</span>
-                            )}
-                            {isMentioned && (
-                              <span className="text-[10px] font-semibold text-brand-600 dark:text-accent-400">Tagged you</span>
-                            )}
-                          </div>
-                        )}
+                    <div
+                      className={`group/msg flex flex-col ${mine ? 'items-end' : 'items-start'} ${
+                        groupedPrev ? (reactions.length > 0 ? 'mt-2' : 'mt-1') : 'mt-3.5 first:mt-0'
+                      }`}
+                    >
+                      {/* Sender header (only on first message of a group) */}
+                      {(!groupedPrev || isPoll) && (
+                        <div className={`flex items-center gap-2 mb-1 px-2 ${mine ? 'flex-row-reverse' : ''}`}>
+                          <Link
+                            to={`/profile/${encodeURIComponent(m.username)}`}
+                            className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-accent-400 transition-colors"
+                          >
+                            {mine ? 'You' : m.username}
+                          </Link>
+                          {m.createdAt && (
+                            <span className="text-[10px] opacity-50 tabular-nums">{fmtTime(m.createdAt)}</span>
+                          )}
+                          {isMentioned && (
+                            <span className="text-[10px] font-semibold text-brand-600 dark:text-accent-400">Tagged you</span>
+                          )}
+                        </div>
+                      )}
 
-                        {/* Message bubble + hover/tap liquid-glass quick action dock */}
-                        <div className={`relative flex items-center gap-1.5 ${mine ? 'flex-row-reverse' : ''}`}>
+                      {/* Instagram-style row: full natural-width bubble + subtle reaction toggle icon */}
+                      <div className={`relative flex items-center gap-1.5 w-full ${mine ? 'flex-row-reverse' : 'flex-row'}`}>
+                        <div className={`relative max-w-[78%] sm:max-w-[68%] ${pickerOpen ? 'z-30' : 'z-10'}`}>
+                          {/* Floating Emoji Reaction Picker (absolute overlay — NEVER squishes message text) */}
+                          {user && pickerOpen && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className={`chat-glass-dock absolute ${i === 0 ? 'top-full mt-1.5' : 'bottom-full mb-1.5'} ${
+                                mine ? 'right-0' : 'left-0'
+                              } rounded-full px-1.5 py-1 flex items-center gap-0.5 z-30 shadow-xl anim-pop-in`}
+                            >
+                              {REACTION_SET.map((emoji) => {
+                                const already = reactions.some((r) => r.emoji === emoji && r.users.includes(user));
+                                return (
+                                  <button
+                                    key={emoji}
+                                    type="button"
+                                    title={`React ${emoji}`}
+                                    onClick={() => toggleReaction(m._id, emoji)}
+                                    className={`w-8 h-8 rounded-full grid place-items-center text-base hover:scale-125 active:scale-90 transition-transform cursor-pointer ${
+                                      already
+                                        ? 'bg-brand-600/20 dark:bg-accent-400/25 ring-1 ring-brand-500/40 dark:ring-accent-400/40'
+                                        : 'hover:bg-slate-900/8 dark:hover:bg-white/12'
+                                    }`}
+                                  >
+                                    {emoji}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {/* Message Bubble */}
                           <div
                             onClick={(e) => {
+                              if (!user) return;
                               e.stopPropagation();
-                              setActiveActionId(dockOpen ? null : msgKey);
+                              setActiveActionId(pickerOpen ? null : msgKey);
                             }}
-                            className={`rounded-3xl px-4 py-2.5 text-[15px] leading-snug cursor-pointer ${
+                            className={`px-3.5 py-2 text-[15px] leading-[1.38] ${user ? 'cursor-pointer' : ''} ${bubbleRadius} ${
                               isPoll
-                                ? 'chat-bubble-other rounded-2xl !px-4 !py-3.5'
+                                ? 'chat-bubble-other'
                                 : mine
-                                  ? 'chat-bubble-mine rounded-br-lg'
-                                  : 'chat-bubble-other rounded-bl-lg'
+                                  ? 'chat-bubble-mine'
+                                  : 'chat-bubble-other'
                             } ${isMentioned ? 'chat-bubble-mentioned' : ''}`}
                           >
-                            {/* Reply quote preview */}
-                            {m.replyTo?.snippet && (
-                              <div
-                                className={`mb-2 rounded-xl px-2.5 py-1.5 text-xs ${
-                                  mine && !isPoll
-                                    ? 'bg-white/15 text-white/90'
-                                    : 'bg-slate-900/5 dark:bg-white/5 text-slate-600 dark:text-slate-300'
-                                }`}
-                              >
-                                <span className="font-semibold">@{m.replyTo.username}</span>{' '}
-                                <span className="opacity-80 line-clamp-1">{m.replyTo.snippet}</span>
-                              </div>
-                            )}
-
                             {isPoll ? (
                               <PollCard msg={m} user={user} onVote={votePoll} />
                             ) : (
                               <MessageText text={m.message} currentUser={user} mine={mine} />
                             )}
                           </div>
-
-                          {/* Floating Liquid-Glass Quick Action Dock (hover on desktop, tap on mobile) */}
-                          {user && (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              className={`chat-glass-dock rounded-full px-1.5 py-1 flex items-center gap-0.5 transition-all duration-150 ${
-                                dockOpen
-                                  ? 'opacity-100 scale-100 pointer-events-auto'
-                                  : 'opacity-0 scale-95 pointer-events-none group-hover/msg:opacity-100 group-hover/msg:scale-100 group-hover/msg:pointer-events-auto'
-                              }`}
-                            >
-                              {REACTION_SET.map((emoji) => (
-                                <button
-                                  key={emoji}
-                                  type="button"
-                                  title={`React ${emoji}`}
-                                  onClick={() => toggleReaction(m._id, emoji)}
-                                  className="w-7 h-7 rounded-full grid place-items-center text-sm hover:bg-slate-900/8 dark:hover:bg-white/12 hover:scale-125 active:scale-90 transition-transform"
-                                >
-                                  {emoji}
-                                </button>
-                              ))}
-                              <span className="w-px h-4 bg-slate-300/70 dark:bg-slate-700 mx-0.5" aria-hidden />
-                              <button
-                                type="button"
-                                title="Reply to message"
-                                onClick={() => {
-                                  setReplyTo({
-                                    messageId: m._id || '',
-                                    username: m.username,
-                                    snippet: (isPoll ? `Poll: ${m.poll.question}` : m.message).slice(0, 120)
-                                  });
-                                  setActiveActionId(null);
-                                  inputRef.current?.focus();
-                                }}
-                                className="px-2 py-1 rounded-full text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/8 dark:hover:bg-white/10 transition-colors"
-                              >
-                                Reply
-                              </button>
-                              {!mine && (
-                                <button
-                                  type="button"
-                                  title={`Tag @${m.username}`}
-                                  onClick={() => {
-                                    insertMention(m.username);
-                                    setActiveActionId(null);
-                                  }}
-                                  className="px-2 py-1 rounded-full text-[11px] font-semibold text-brand-600 dark:text-accent-400 hover:bg-brand-500/10 transition-colors"
-                                >
-                                  @Tag
-                                </button>
-                              )}
-                            </div>
-                          )}
                         </div>
 
-                        {/* Interactive Reaction Chips */}
-                        {reactions.length > 0 && (
-                          <div className={`flex flex-wrap gap-1.5 mt-1.5 px-1 ${mine ? 'justify-end' : 'justify-start'}`}>
-                            {reactions.map((r) => {
-                              const reacted = Boolean(user && r.users.includes(user));
-                              return (
-                                <button
-                                  key={`${msgKey}-${r.emoji}`}
-                                  type="button"
-                                  title={r.users.join(', ')}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleReaction(m._id, r.emoji);
-                                  }}
-                                  className={`chat-react-pop inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums border backdrop-blur-md transition-all active:scale-90 ${
-                                    reacted
-                                      ? 'bg-brand-600/15 dark:bg-accent-400/20 border-brand-500/50 dark:border-accent-400/50 text-brand-700 dark:text-accent-300 shadow-sm'
-                                      : 'bg-white/80 dark:bg-slate-900/80 border-slate-200/80 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:border-brand-400/50'
-                                  }`}
-                                >
-                                  <span>{r.emoji}</span>
-                                  <span>{r.users.length}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
+                        {/* Instagram-style Reaction Toggle Button (compact icon beside bubble, no Reply text) */}
+                        {user && (
+                          <button
+                            type="button"
+                            aria-label="Toggle reactions"
+                            aria-expanded={pickerOpen}
+                            title="React"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveActionId(pickerOpen ? null : msgKey);
+                            }}
+                            className={`w-7 h-7 rounded-full grid place-items-center shrink-0 transition-all cursor-pointer active:scale-90 ${
+                              pickerOpen
+                                ? 'opacity-100 bg-brand-600/15 dark:bg-accent-400/20 text-brand-600 dark:text-accent-400'
+                                : 'opacity-45 sm:opacity-0 sm:group-hover/msg:opacity-80 hover:!opacity-100 hover:bg-slate-900/8 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <circle cx="12" cy="12" r="9" />
+                              <path d="M8.5 14.5s1.3 1.7 3.5 1.7 3.5-1.7 3.5-1.7" />
+                              <circle cx="9.2" cy="10" r="0.8" fill="currentColor" stroke="none" />
+                              <circle cx="14.8" cy="10" r="0.8" fill="currentColor" stroke="none" />
+                            </svg>
+                          </button>
                         )}
                       </div>
+
+                      {/* Instagram-style tucked reaction pills right under the bubble */}
+                      {reactions.length > 0 && (
+                        <div className={`relative z-20 flex flex-wrap gap-1 -mt-1.5 mb-0.5 px-2 ${mine ? 'justify-end' : 'justify-start'}`}>
+                          {reactions.map((r) => {
+                            const reacted = Boolean(user && r.users.includes(user));
+                            return (
+                              <button
+                                key={`${msgKey}-${r.emoji}`}
+                                type="button"
+                                title={r.users.join(', ')}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleReaction(m._id, r.emoji);
+                                }}
+                                className={`chat-react-pop inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums border shadow-sm transition-all active:scale-90 cursor-pointer ${
+                                  reacted
+                                    ? 'bg-brand-600/20 dark:bg-slate-800 border-brand-500/60 dark:border-accent-400/60 text-brand-700 dark:text-accent-300'
+                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400/50'
+                                }`}
+                              >
+                                <span>{r.emoji}</span>
+                                {r.users.length > 1 && <span>{r.users.length}</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -897,24 +907,6 @@ export default function Chat() {
                   </span>
                 </button>
               ))}
-            </div>
-          )}
-
-          {/* Reply-to preview strip */}
-          {replyTo && (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 bg-brand-600/8 dark:bg-accent-400/10 border border-brand-500/20 dark:border-accent-400/20 text-xs anim-fade-in">
-              <p className="truncate">
-                Replying to <span className="font-semibold text-brand-600 dark:text-accent-400">@{replyTo.username}</span>:{' '}
-                <span className="opacity-75">{replyTo.snippet}</span>
-              </p>
-              <button
-                type="button"
-                onClick={() => setReplyTo(null)}
-                className="opacity-60 hover:opacity-100 shrink-0 px-1"
-                aria-label="Cancel reply"
-              >
-                ✕
-              </button>
             </div>
           )}
 
