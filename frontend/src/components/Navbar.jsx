@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -92,6 +92,100 @@ function useNotifications() {
   return { items, unread, markAllRead };
 }
 
+function NotificationButton({ items, unread, markAllRead }) {
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const toggle = async () => {
+    const next = !open;
+    setOpen(next);
+    if (next && user && unread > 0) await markAllRead();
+  };
+
+  const openItem = (n) => {
+    setOpen(false);
+    nav(n.type === 'dm' ? '/dms' : n.type === 'mention' ? '/chat' : '/discussions');
+  };
+
+  return (
+    <div className="relative shrink-0" ref={boxRef}>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label="Notifications"
+        aria-expanded={open}
+        title="Notifications"
+        className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100/90 dark:hover:bg-slate-800/90 grid place-items-center text-slate-700 dark:text-slate-200 active:scale-95 transition-all cursor-pointer"
+      >
+        <svg {...iconProps} className="w-[18px] h-[18px] sm:w-5 sm:h-5">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        {user && unread > 0 && (
+          <span className="notif-badge">{unread > 9 ? '9+' : unread}</span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xl p-2 z-50 anim-pop-in">
+          <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-slate-200/70 dark:border-slate-800 mb-1">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Notifications</p>
+            {user && items.length > 0 && (
+              <span className="text-[11px] text-slate-400 tabular-nums">{items.length} recent</span>
+            )}
+          </div>
+          {!user ? (
+            <div className="px-2.5 py-3 text-center space-y-2.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Sign in to receive likes, answers, @mentions, and DM alerts.</p>
+              <Link
+                to="/auth"
+                onClick={() => setOpen(false)}
+                className="btn-primary inline-block text-xs !px-4 !py-1.5"
+              >
+                Login / Sign up
+              </Link>
+            </div>
+          ) : items.length > 0 ? (
+            items.map((n) => (
+              <button
+                key={n._id}
+                type="button"
+                onClick={() => openItem(n)}
+                className={`row-hover block w-full text-left px-2.5 py-2 text-sm cursor-pointer ${n.read ? '' : 'font-semibold'}`}
+              >
+                <span className="block break-words leading-snug">{n.text}</span>
+                {n.createdAt && (
+                  <span className="block text-[10px] opacity-50 mt-0.5 tabular-nums">
+                    {new Date(n.createdAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                )}
+              </button>
+            ))
+          ) : (
+            <p className="text-xs text-slate-500 dark:text-slate-400 px-2.5 py-4 text-center">
+              Nothing yet. Likes, answers, @mentions and DMs show up here.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Navbar({ onOpenSearch }) {
   const { user, logout, isAdmin } = useAuth();
   const nav = useNavigate();
@@ -143,27 +237,31 @@ export default function Navbar({ onOpenSearch }) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 px-3 pt-2.5 sm:pt-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3 rounded-2xl frost border px-3 sm:px-4 py-2 shadow-sm">
+      {/* Header matches <main>'s exact max-w-5xl + px-4 container so left/right edges align consistently */}
+      <header className="sticky top-0 z-40 px-4 pt-3">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3 rounded-2xl frost border px-3 sm:px-4 py-2 shadow-sm">
           {/* Brand Emblem + Wordmark */}
           <Link to="/" aria-label="CampusConnect Home" className="brand-mark shrink-0 whitespace-nowrap">
             <BrandLogo size="md" />
           </Link>
 
-          {/* Right controls: Search (desktop), Dark/Light toggle, and unified Menu button */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Right controls: Search (desktop), Notifications, Dark/Light toggle, and Menu button */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {onOpenSearch && (
               <button
                 type="button"
                 onClick={onOpenSearch}
                 aria-label="Search CampusConnect"
                 title="Search CampusConnect (Ctrl+K)"
-                className="search-bar-gloss hidden sm:inline-flex items-center gap-2 px-4 py-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white shrink-0 whitespace-nowrap"
+                className="search-bar-gloss hidden md:inline-flex items-center gap-2 px-4 py-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white shrink-0 whitespace-nowrap"
               >
                 <svg {...iconProps} className="w-3.5 h-3.5 text-brand-600 dark:text-accent-400 shrink-0"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                 <span className="font-medium">Search CampusConnect</span>
               </button>
             )}
+
+            {/* Consistent Notification Bell in the top bar (desktop & mobile) */}
+            <NotificationButton items={notifItems} unread={unread} markAllRead={markAllRead} />
 
             {/* Dark / Light Mode Toggle stays right here on mobile and desktop */}
             <ThemeToggle />
@@ -175,7 +273,7 @@ export default function Navbar({ onOpenSearch }) {
               aria-label="Open menu"
               aria-expanded={menuOpen}
               title="Menu"
-              className="relative w-11 h-11 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100/90 dark:hover:bg-slate-800/90 grid place-items-center text-slate-800 dark:text-slate-100 active:scale-95 transition-all shrink-0 cursor-pointer"
+              className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100/90 dark:hover:bg-slate-800/90 grid place-items-center text-slate-800 dark:text-slate-100 active:scale-95 transition-all shrink-0 cursor-pointer"
             >
               <svg {...iconProps} className="w-5 h-5">
                 {menuOpen ? (
@@ -184,9 +282,6 @@ export default function Navbar({ onOpenSearch }) {
                   <path d="M4 7h16M4 12h16M4 17h16" />
                 )}
               </svg>
-              {unread > 0 && !menuOpen && (
-                <span className="notif-badge">{unread > 9 ? '9+' : unread}</span>
-              )}
             </button>
           </div>
         </div>
@@ -259,7 +354,10 @@ export default function Navbar({ onOpenSearch }) {
                     className="w-full flex items-center justify-between gap-2 px-3.5 py-3 text-sm font-semibold hover:bg-slate-200/40 dark:hover:bg-slate-800/50 active:bg-slate-200/60 dark:active:bg-slate-800/70 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
-                      <span className="text-base">🔔</span>
+                      <svg {...iconProps} className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                      </svg>
                       <span>Notifications</span>
                       {unread > 0 && (
                         <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold tabular-nums">

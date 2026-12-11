@@ -64,7 +64,8 @@ function AnimatedRoutes({ onReplayIntro, onOpenSearch }) {
   }, [logout, nav]);
 
   return (
-    <main className="max-w-5xl mx-auto p-4 pb-24 md:pb-16">
+    <main className="px-4 pt-4 pb-24 md:pb-16">
+      <div className="max-w-5xl mx-auto">
       {/* key remounts on navigation → page-enter transition plays per page */}
       <div key={loc.pathname} className="page-enter">
         <Suspense fallback={<RouteFallback />}>
@@ -87,6 +88,7 @@ function AnimatedRoutes({ onReplayIntro, onOpenSearch }) {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
+      </div>
       </div>
     </main>
   );
