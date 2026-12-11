@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="cc-tile" x1="36" y1="24" x2="476" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172033"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <linearGradient id="cc-indigo" x1="224" y1="146" x2="412" y2="366" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Architectural obsidian tile with subtle slate hairline -->
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#cc-tile)"/>
+  <rect x="24" y="24" width="464" height="464" rx="104" stroke="#334155" stroke-opacity="0.72" stroke-width="6"/>
+
+  <!-- Left C (Campus): crisp architectural flat-terminal arc in alabaster white -->
+  <path
+    d="M278.5 186.5A98 98 0 1 0 278.5 325.5"
+    stroke="#f8fafc"
+    stroke-width="46"
+    stroke-linecap="butt"
+  />
+
+  <!-- Clean obsidian separation channel where the right C interlocks -->
+  <path
+    d="M394.5 186.5A98 98 0 1 0 394.5 325.5"
+    stroke="#0f172a"
+    stroke-width="66"
+    stroke-linecap="butt"
+  />
+
+  <!-- Right C (Connect): crisp architectural flat-terminal arc in royal indigo -->
+  <path
+    d="M394.5 186.5A98 98 0 1 0 394.5 325.5"
+    stroke="url(#cc-indigo)"
+    stroke-width="46"
+    stroke-linecap="butt"
+  />
+</svg>

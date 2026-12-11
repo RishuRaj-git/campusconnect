@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
+import BrandLogo from './BrandLogo';
 
 const tabs = [
   { to: '/', label: 'Home', icon: <path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z" /> },
@@ -202,9 +203,9 @@ export default function Navbar({ onOpenSearch }) {
     <>
       <header className="sticky top-0 z-40 px-3 pt-2.5 sm:pt-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 rounded-2xl md:rounded-none frost md:bg-transparent md:dark:bg-transparent md:backdrop-blur-none border md:border-0 px-3 py-2 md:p-0 shadow-sm md:shadow-none">
-          {/* Clean Brand Mark — no purple dot */}
-          <Link to="/" className="brand-mark font-display font-bold text-lg sm:text-xl tracking-tight shrink-0 whitespace-nowrap">
-            Campus<span className="text-brand-600 dark:text-accent-400">Connect</span>
+          {/* Brand Emblem + Wordmark */}
+          <Link to="/" aria-label="CampusConnect Home" className="brand-mark shrink-0 whitespace-nowrap">
+            <BrandLogo size="md" />
           </Link>
 
           {/* Desktop: floating Apple-style pill */}
@@ -305,10 +306,8 @@ export default function Navbar({ onOpenSearch }) {
           >
             {/* Drawer Header */}
             <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-slate-200/70 dark:border-slate-800">
-              <div className="min-w-0">
-                <p className="font-display font-bold text-lg tracking-tight text-slate-900 dark:text-white">
-                  Campus<span className="text-brand-600 dark:text-accent-400">Connect</span>
-                </p>
+              <div className="min-w-0 space-y-1">
+                <BrandLogo size="sm" />
                 {user ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Signed in as <b>@{user}</b></p>
                 ) : (

@@ -1,12 +1,19 @@
-// Reusable wordmark styled with the app's muted indigo-slate gradient and subtle sheen.
+// Dual-tone brand display wordmark (Campus + Connect).
 export default function FluidWord({ word = 'CampusConnect', size = 'hero', delay = 0, className = '' }) {
+  const isBrand = word === 'CampusConnect';
   return (
     <span
       className={`fluid-word fluid-${size} ${className}`}
-      style={{ animationDelay: `${delay}s, 0s` }}
+      style={{ animationDelay: `${delay}s` }}
     >
-      {word}
-      <span className="intro-sheen" style={{ animationDelay: `${delay + 0.35}s` }} aria-hidden />
+      {isBrand ? (
+        <>
+          <span className="fluid-tone-a">Campus</span>
+          <span className="fluid-tone-b">Connect</span>
+        </>
+      ) : (
+        word
+      )}
     </span>
   );
 }

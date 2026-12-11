@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { ExamCountdown } from './Exams';
 import FluidWord from '../components/FluidWord';
+import BrandLogo from '../components/BrandLogo';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { SaveButton, useSaved } from '../context/SavedContext';
 
@@ -28,7 +29,10 @@ export function AuthPage() {
   };
   return (
     <div className="max-w-md mx-auto card mt-8">
-      <h1 className="font-display text-2xl font-bold mb-1">Welcome to CampusConnect</h1>
+      <div className="mb-3">
+        <BrandLogo size="lg" />
+      </div>
+      <h1 className="font-display text-xl font-bold mb-0.5">Welcome back</h1>
       <p className="text-sm opacity-70 mb-4">Where your campus talks.</p>
       <div className="flex gap-2 mb-4">
         <button onClick={() => setMode('login')} className={`${mode === 'login' ? 'btn-primary' : 'btn-ghost'} active:scale-95 transition-all duration-150`}>Login</button>
