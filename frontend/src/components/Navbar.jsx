@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
@@ -91,65 +92,6 @@ function useNotifications() {
   return { items, unread, markAllRead };
 }
 
-function DesktopNotifications({ items, unread, markAllRead }) {
-  const { user } = useAuth();
-  const nav = useNavigate();
-  const [open, setOpen] = useState(false);
-  const boxRef = useRef(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e) => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [open]);
-
-  if (!user) return null;
-
-  const toggle = async () => {
-    const next = !open;
-    setOpen(next);
-    if (next && unread > 0) await markAllRead();
-  };
-  const openItem = (n) => {
-    setOpen(false);
-    nav(n.type === 'dm' ? '/dms' : n.type === 'mention' ? '/chat' : '/discussions');
-  };
-
-  return (
-    <div className="relative hidden md:block" ref={boxRef}>
-      <button
-        onClick={toggle}
-        aria-label="Notifications"
-        title="Notifications"
-        className="btn-ghost !px-2.5 !py-1.5 relative"
-      >
-        🔔{unread > 0 && <span className="notif-badge">{unread > 9 ? '9+' : unread}</span>}
-      </button>
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[85vw] max-h-80 overflow-y-auto card !p-2 z-30 anim-pop-in">
-          <p className="text-xs font-bold uppercase tracking-wide opacity-60 px-2 py-1">Notifications</p>
-          {items.map((n) => (
-            <button
-              key={n._id}
-              onClick={() => openItem(n)}
-              className={`row-hover block w-full text-left px-2 py-2 text-sm ${n.read ? '' : 'font-semibold'}`}
-            >
-              <span className="block break-words">{n.text}</span>
-              {n.createdAt && (
-                <span className="block text-[10px] opacity-50 mt-0.5 tabular-nums">
-                  {new Date(n.createdAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                </span>
-              )}
-            </button>
-          ))}
-          {items.length === 0 && <p className="text-sm opacity-60 px-2 py-3">Nothing yet. Likes, answers, mentions and DMs show up here.</p>}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function Navbar({ onOpenSearch }) {
   const { user, logout, isAdmin } = useAuth();
   const nav = useNavigate();
@@ -159,7 +101,7 @@ export default function Navbar({ onOpenSearch }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifsExpanded, setNotifsExpanded] = useState(false);
 
-  // Close mobile menu whenever route changes
+  // Close menu drawer whenever route changes
   useEffect(() => {
     setMenuOpen(false);
     setNotifsExpanded(false);
@@ -202,68 +144,38 @@ export default function Navbar({ onOpenSearch }) {
   return (
     <>
       <header className="sticky top-0 z-40 px-3 pt-2.5 sm:pt-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 rounded-2xl md:rounded-none frost md:bg-transparent md:dark:bg-transparent md:backdrop-blur-none border md:border-0 px-3 py-2 md:p-0 shadow-sm md:shadow-none">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3 rounded-2xl frost border px-3 sm:px-4 py-2 shadow-sm">
           {/* Brand Emblem + Wordmark */}
           <Link to="/" aria-label="CampusConnect Home" className="brand-mark shrink-0 whitespace-nowrap">
             <BrandLogo size="md" />
           </Link>
 
-          {/* Desktop: floating Apple-style pill */}
-          <nav className="nav-pill hidden md:flex items-center gap-0.5 px-1.5 py-1.5 min-w-0 overflow-x-auto">
-            {tabs.map(t => (
-              <NavLink key={t.to} to={t.to} className={({ isActive }) => `nav-link shrink-0${isActive ? ' active' : ''}`}>
-                <svg {...iconProps} className="w-4 h-4 shrink-0">{t.icon}</svg>{t.label}
-              </NavLink>
-            ))}
-            {isAdmin && (
-              <NavLink to="/admin" className={({ isActive }) => `nav-link shrink-0${isActive ? ' active' : ''}`}>
-                <svg {...iconProps} className="w-4 h-4 shrink-0"><path d="M12 3l2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1Z" /></svg>Admin
-              </NavLink>
-            )}
-          </nav>
-
-          {/* Right controls: Light/Dark toggle stays here on BOTH mobile & desktop; Menu button on mobile */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right controls: Search (desktop), Dark/Light toggle, and unified Menu button */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {onOpenSearch && (
               <button
                 type="button"
                 onClick={onOpenSearch}
                 aria-label="Search CampusConnect"
                 title="Search CampusConnect (Ctrl+K)"
-                className="search-bar-gloss hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white shrink-0 whitespace-nowrap"
+                className="search-bar-gloss hidden sm:inline-flex items-center gap-2 px-4 py-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white shrink-0 whitespace-nowrap"
               >
                 <svg {...iconProps} className="w-3.5 h-3.5 text-brand-600 dark:text-accent-400 shrink-0"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                <span className="font-medium">
-                  <span className="hidden xl:inline">Search CampusConnect</span>
-                  <span className="xl:hidden">Search</span>
-                </span>
+                <span className="font-medium">Search CampusConnect</span>
               </button>
             )}
-
-            <DesktopNotifications items={notifItems} unread={unread} markAllRead={markAllRead} />
 
             {/* Dark / Light Mode Toggle stays right here on mobile and desktop */}
             <ThemeToggle />
 
-            {/* Desktop auth button */}
-            <div className="hidden md:flex items-center gap-2 shrink-0">
-              {user ? (
-                <>
-                  <span className="hidden 2xl:inline text-sm max-w-[8rem] truncate">Hi, <b>{user}</b></span>
-                  <button className="btn-ghost !px-3.5 !py-1.5 text-sm shrink-0" onClick={() => { logout(); nav('/'); }}>Logout</button>
-                </>
-              ) : (
-                <Link to="/auth" className="btn-primary !px-4 !py-1.5 text-sm shrink-0">Login</Link>
-              )}
-            </div>
-
-            {/* Mobile Menu Button (sections, notifications, search, logout/login) */}
+            {/* Unified Menu Button (mobile & desktop: sections, notifications, search, logout/login) */}
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-label="Open menu"
               aria-expanded={menuOpen}
-              className="md:hidden relative w-11 h-11 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 grid place-items-center text-slate-800 dark:text-slate-100 active:scale-95 transition-all shrink-0"
+              title="Menu"
+              className="relative w-11 h-11 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100/90 dark:hover:bg-slate-800/90 grid place-items-center text-slate-800 dark:text-slate-100 active:scale-95 transition-all shrink-0 cursor-pointer"
             >
               <svg {...iconProps} className="w-5 h-5">
                 {menuOpen ? (
@@ -291,10 +203,10 @@ export default function Navbar({ onOpenSearch }) {
         </nav>
       </header>
 
-      {/* Mobile Liquid-Glass Menu Drawer (Sections, Notifications, Search, Logout) */}
-      {menuOpen && (
+      {/* Unified Menu Drawer (Mobile & Desktop: Sections, Notifications, Search, Logout) */}
+      {menuOpen && createPortal(
         <div
-          className="md:hidden fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-sm anim-fade-in"
+          className="fixed inset-0 z-[60] flex justify-end bg-slate-950/50 backdrop-blur-sm"
           onClick={() => setMenuOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -302,10 +214,10 @@ export default function Navbar({ onOpenSearch }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-[86vw] max-w-sm h-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl border-l border-slate-200/80 dark:border-slate-800 shadow-2xl flex flex-col anim-slide-in"
+            className="w-[86vw] max-w-sm h-full bg-white dark:bg-slate-950 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col drawer-slide-in"
           >
             {/* Drawer Header */}
-            <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-slate-200/70 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-slate-200/80 dark:border-slate-800">
               <div className="min-w-0 space-y-1">
                 <BrandLogo size="sm" />
                 {user ? (
@@ -318,7 +230,7 @@ export default function Navbar({ onOpenSearch }) {
                 type="button"
                 onClick={() => setMenuOpen(false)}
                 aria-label="Close menu"
-                className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 grid place-items-center text-slate-700 dark:text-slate-200 active:scale-95 transition-transform shrink-0"
+                className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 hover:bg-slate-200/80 dark:hover:bg-slate-800 grid place-items-center text-slate-700 dark:text-slate-200 active:scale-95 transition-all shrink-0 cursor-pointer"
               >
                 <svg {...iconProps} className="w-5 h-5"><path d="M6 6l12 12M18 6 6 18" /></svg>
               </button>
@@ -331,7 +243,7 @@ export default function Navbar({ onOpenSearch }) {
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); onOpenSearch(); }}
-                  className="search-bar-gloss w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-600 dark:text-slate-200 text-left"
+                  className="search-bar-gloss w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-600 dark:text-slate-200 text-left cursor-pointer"
                 >
                   <svg {...iconProps} className="w-4 h-4 text-brand-600 dark:text-accent-400 shrink-0"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                   <span className="font-medium truncate">Search CampusConnect…</span>
@@ -344,7 +256,7 @@ export default function Navbar({ onOpenSearch }) {
                   <button
                     type="button"
                     onClick={toggleMenuNotifs}
-                    className="w-full flex items-center justify-between gap-2 px-3.5 py-3 text-sm font-semibold active:bg-slate-200/50 dark:active:bg-slate-800/60 transition-colors"
+                    className="w-full flex items-center justify-between gap-2 px-3.5 py-3 text-sm font-semibold hover:bg-slate-200/40 dark:hover:bg-slate-800/50 active:bg-slate-200/60 dark:active:bg-slate-800/70 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
                       <span className="text-base">🔔</span>
@@ -364,7 +276,7 @@ export default function Navbar({ onOpenSearch }) {
                           key={n._id}
                           type="button"
                           onClick={() => openNotif(n)}
-                          className={`w-full text-left px-3.5 py-2.5 text-xs hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors ${n.read ? 'opacity-80' : 'font-semibold'}`}
+                          className={`w-full text-left px-3.5 py-2.5 text-xs hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer ${n.read ? 'opacity-80' : 'font-semibold'}`}
                         >
                           <span className="block break-words leading-snug">{n.text}</span>
                           {n.createdAt && (
@@ -394,7 +306,7 @@ export default function Navbar({ onOpenSearch }) {
                         `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium border transition-all active:scale-95 ${
                           isActive
                             ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
-                            : 'bg-white/75 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-brand-400/50'
+                            : 'bg-slate-50/90 dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-brand-400/50 hover:bg-slate-100 dark:hover:bg-slate-800/80'
                         }`
                       }
                     >
@@ -407,12 +319,12 @@ export default function Navbar({ onOpenSearch }) {
             </div>
 
             {/* Drawer Footer: Logout or Login */}
-            <div className="p-4 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+            <div className="p-4 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
               {user ? (
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); logout(); nav('/'); }}
-                  className="w-full py-2.5 rounded-xl border border-red-500/35 bg-red-50/70 dark:bg-red-950/30 text-red-600 dark:text-red-400 font-semibold text-sm active:scale-[0.98] transition-all"
+                  className="w-full py-2.5 rounded-xl border border-red-500/35 bg-red-50/70 dark:bg-red-950/30 hover:bg-red-100/80 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 font-semibold text-sm active:scale-[0.98] transition-all cursor-pointer"
                 >
                   Logout (@{user})
                 </button>
@@ -427,7 +339,8 @@ export default function Navbar({ onOpenSearch }) {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

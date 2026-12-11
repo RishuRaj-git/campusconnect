@@ -49,6 +49,8 @@ body { @apply bg-slate-50 text-slate-900 font-body dark:bg-slate-950 dark:text-s
 .anim-fade-in { animation: cc-fade-in .3s ease both; animation-delay: var(--d, 0ms); }
 .anim-fade-out { animation: cc-fade-out .17s ease-in both; }
 .anim-slide-in { animation: cc-slide-in .3s var(--e) both; animation-delay: var(--d, 0ms); }
+@keyframes cc-drawer-in { from { transform: translateX(28px); } to { transform: translateX(0); } }
+.drawer-slide-in { animation: cc-drawer-in .18s var(--e) both; }
 .anim-pop { animation: cc-pop .25s ease both; }
 .anim-pop-in { animation: cc-pop-in .3s var(--e-spring) both; animation-delay: var(--d, 0ms); }
 .pop-in { animation: cc-pop-in .35s var(--e-spring) both; animation-delay: var(--d, 0ms); }
@@ -651,7 +653,7 @@ input[type="checkbox"]:active { transform: scale(.8); }
   .intro-sheen, .aurora-blob, .fluid-word, .brand-word-connect, .search-bar-gloss::before, .search-bar-gloss::after { animation: none; }
   .intro-sub-tag, .intro-sub-meta, .intro-skip { opacity: 1; transform: none; filter: none; animation: none; }
   .hello-stroke { stroke-dashoffset: 0; opacity: 1; animation: none !important; }
-  .page-enter, .anim-fade-up, .anim-fade-in, .anim-fade-out, .anim-slide-in, .anim-pop, .anim-pop-in,
+  .page-enter, .anim-fade-up, .anim-fade-in, .anim-fade-out, .anim-slide-in, .drawer-slide-in, .anim-pop, .anim-pop-in,
   .pop-in, .pop-out, .bubble-in, .nudge, .theme-icon, .tab-item.active svg,
   .chat-react-pop, .chat-typing-dot, .chat-glass-popover { animation: none; }
   .orb, .marquee-track, .hurry, .hurry-blink, .pointer, .pointer::before, .pointer::after, .toggle-star { animation: none; }
