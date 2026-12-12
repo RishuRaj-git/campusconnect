@@ -663,6 +663,13 @@ input[type="checkbox"]:active { transform: scale(.8); }
   background: currentColor;
   animation: cc-typing-wave 1.15s ease-in-out infinite;
 }
+@keyframes cc-sheet-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.chat-sheet-up {
+  animation: cc-sheet-up 0.2s var(--e) both;
+}
 
 /* ---------- Reduced motion: keep color/state changes, kill the movement ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -671,7 +678,7 @@ input[type="checkbox"]:active { transform: scale(.8); }
   .hello-stroke { stroke-dashoffset: 0; opacity: 1; animation: none !important; }
   .page-enter, .anim-fade-up, .anim-fade-in, .anim-fade-out, .anim-slide-in, .drawer-slide-in, .anim-pop, .anim-pop-in,
   .pop-in, .pop-out, .bubble-in, .nudge, .theme-icon, .tab-item.active svg,
-  .chat-react-pop, .chat-heart-burst, .chat-typing-dot, .chat-glass-popover { animation: none; }
+  .chat-react-pop, .chat-heart-burst, .chat-typing-dot, .chat-glass-popover, .chat-sheet-up { animation: none; }
   .orb, .marquee-track, .hurry, .hurry-blink, .pointer, .pointer::before, .pointer::after, .toggle-star { animation: none; }
   .btn-primary::after { display: none; }
   .reveal { opacity: 1; translate: none; transition: none; }
