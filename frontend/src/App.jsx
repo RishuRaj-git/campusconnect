@@ -95,9 +95,16 @@ function AnimatedRoutes({ onReplayIntro, onOpenSearch }) {
 }
 
 export default function App() {
-  const [intro, setIntro] = useState(true);
+  const [intro, setIntro] = useState(() => {
+    try { return !sessionStorage.getItem('cc_intro_seen'); } catch { return true; }
+  });
   const [searchOpen, setSearchOpen] = useState(false);
   useReveal();
+
+  const finishIntro = () => {
+    try { sessionStorage.setItem('cc_intro_seen', '1'); } catch { /* noop */ }
+    setIntro(false);
+  };
 
   // Global Cmd/Ctrl+K (or `/` outside text inputs) opens Smart Search
   useEffect(() => {
@@ -123,7 +130,7 @@ export default function App() {
     <AuthProvider>
       <SavedProvider>
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          {intro && <Intro onDone={() => setIntro(false)} />}
+          {intro && <Intro onDone={finishIntro} />}
           <SmartSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
           <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden">
             <div className="orb orb-a" />

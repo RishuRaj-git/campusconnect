@@ -20,8 +20,6 @@ const HELLO_PATH = [
 export default function Intro({ onDone }) {
   const uid = useId().replace(/:/g, '');
   const gradId = `cc-hello-grad-${uid}`;
-  const wideGlowId = `cc-hello-wide-${uid}`;
-  const softRimId = `cc-hello-rim-${uid}`;
 
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);
@@ -33,11 +31,11 @@ export default function Intro({ onDone }) {
     if (leavingRef.current) return;
     leavingRef.current = true;
     setLeaving(true);
-    leaveTimerRef.current = setTimeout(() => onDoneRef.current?.(), 500);
+    leaveTimerRef.current = setTimeout(() => onDoneRef.current?.(), 420);
   };
 
   useEffect(() => {
-    const t1 = setTimeout(dismiss, 3600);
+    const t1 = setTimeout(dismiss, 3200);
     const onKey = (e) => {
       if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') dismiss();
     };
@@ -54,8 +52,8 @@ export default function Intro({ onDone }) {
       onClick={dismiss}
       role="dialog"
       aria-label="Hello, welcome to CampusConnect"
-      className={`intro-curtain fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer px-6 transition-all duration-500 ease-out ${
-        leaving ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
+      className={`intro-curtain fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer px-6 transition-opacity transition-transform duration-400 ease-out ${
+        leaving ? 'opacity-0 scale-[1.02] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
       {/* Vibrant dark aurora mesh backdrop */}
@@ -66,7 +64,7 @@ export default function Intro({ onDone }) {
         <div className="aurora-blob aurora-4" />
       </div>
 
-      {/* Unboxed floating glowing "hello" stroke */}
+      {/* Unboxed floating glowing "hello" stroke (layered strokes instead of heavy SVG blur filters) */}
       <div className="relative z-10 w-full max-w-xl text-center">
         <h1 className="mx-auto max-w-[26rem] sm:max-w-[30rem]">
           <svg
@@ -85,24 +83,29 @@ export default function Intro({ onDone }) {
                 <stop offset="90%" stopColor="#a5b4fc" />
                 <stop offset="100%" stopColor="#fde68a" />
               </linearGradient>
-              <filter id={wideGlowId} x="-12%" y="-35%" width="124%" height="170%">
-                <feGaussianBlur stdDeviation="16" />
-              </filter>
-              <filter id={softRimId} x="-8%" y="-25%" width="116%" height="150%">
-                <feGaussianBlur stdDeviation="2.5" />
-              </filter>
             </defs>
 
-            {/* Wide outer luminous aurora bloom */}
+            {/* Wide soft translucent outer bloom */}
             <path
               d={HELLO_PATH}
               pathLength="1000"
-              filter={`url(#${wideGlowId})`}
               stroke={`url(#${gradId})`}
-              strokeWidth="34"
+              strokeWidth="42"
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity="0.88"
+              strokeOpacity="0.18"
+              className="hello-stroke"
+            />
+
+            {/* Mid luminous aura */}
+            <path
+              d={HELLO_PATH}
+              pathLength="1000"
+              stroke={`url(#${gradId})`}
+              strokeWidth="26"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeOpacity="0.42"
               className="hello-stroke"
             />
 
@@ -110,11 +113,11 @@ export default function Intro({ onDone }) {
             <path
               d={HELLO_PATH}
               pathLength="1000"
-              filter={`url(#${softRimId})`}
               stroke={`url(#${gradId})`}
-              strokeWidth="22"
+              strokeWidth="18"
               strokeLinecap="round"
               strokeLinejoin="round"
+              strokeOpacity="0.82"
               className="hello-stroke"
             />
 
@@ -123,7 +126,7 @@ export default function Intro({ onDone }) {
               d={HELLO_PATH}
               pathLength="1000"
               stroke="#ffffff"
-              strokeWidth="12.5"
+              strokeWidth="12"
               strokeLinecap="round"
               strokeLinejoin="round"
               className="hello-stroke"

@@ -50,7 +50,7 @@ export function CountdownDigits({ target, now }) {
       {cells.map(([v, label], i) => (
         <span key={label} className="flex items-center gap-1.5">
           <span className="flex flex-col items-center">
-            <span key={v} className="count-digit anim-pop">{v}</span>
+            <span className="count-digit">{v}</span>
             <span className="text-[10px] opacity-60 mt-0.5">{label}</span>
           </span>
           {i < 3 && <span className="font-bold opacity-40 -mt-4">:</span>}

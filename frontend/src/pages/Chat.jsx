@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import api from '../api';
@@ -154,8 +154,9 @@ function PollCard({ msg, user, onVote }) {
 // - Touch & slide horizontally (right for incoming, left for yours) to reply
 // - Double-tap anywhere on the bubble for an instant ❤️ reaction with heart burst
 // - Single-tap or long-press opens the Instagram reaction bar + bottom action/report sheet
-function SwipeableChatBubble({
+const SwipeableChatBubble = memo(function SwipeableChatBubble({
   msg,
+  msgKey,
   mine,
   isPoll,
   isMentioned,
@@ -322,7 +323,7 @@ function SwipeableChatBubble({
         clearTimeout(singleTapTimerRef.current);
         singleTapTimerRef.current = null;
       }
-      onDoubleTapHeart(msg);
+      onDoubleTapHeart(msg, msgKey);
     } else {
       // Wait briefly to distinguish single-tap from double-tap; single-tap opens reaction & report sheet
       lastTapRef.current = now;
@@ -394,7 +395,7 @@ function SwipeableChatBubble({
       </div>
     </div>
   );
-}
+});
 
 export default function Chat() {
   const { user, socket } = useAuth();
@@ -707,7 +708,7 @@ export default function Chat() {
     }
   };
 
-  const startReply = (m) => {
+  const startReply = useCallback((m) => {
     if (!user) { setNote('Login to reply to messages.'); return; }
     const isPoll = m.kind === 'poll' && m.poll;
     setReplyTo({
@@ -718,7 +719,7 @@ export default function Chat() {
     setSheetMsg(null);
     setReportStep(false);
     setTimeout(() => inputRef.current?.focus(), 40);
-  };
+  }, [user]);
 
   const send = (e) => {
     e.preventDefault();
@@ -737,20 +738,25 @@ export default function Chat() {
     atBottomRef.current = true;
   };
 
-  const toggleReaction = (messageId, emoji) => {
+  const toggleReaction = useCallback((messageId, emoji) => {
     if (!user) { setNote('Login to react to messages.'); return; }
     if (!socket || !socket.connected || !messageId) return;
     socket.emit('chat reaction', { messageId, emoji });
-  };
+  }, [user, socket]);
 
-  const handleDoubleTapHeart = (m, msgKey) => {
+  const handleDoubleTapHeart = useCallback((m, msgKey) => {
     if (!user) { setNote('Login to react to messages.'); return; }
     setHeartBurstKey(msgKey);
     if (heartTimerRef.current) clearTimeout(heartTimerRef.current);
     heartTimerRef.current = setTimeout(() => setHeartBurstKey(null), 680);
     try { navigator.vibrate?.(10); } catch { /* noop */ }
     toggleReaction(m._id, '❤️');
-  };
+  }, [user, toggleReaction]);
+
+  const openActionSheet = useCallback((target) => {
+    setReportStep(false);
+    setSheetMsg(target);
+  }, []);
 
   const handleCopyMessage = async (m) => {
     const content = m.kind === 'poll' && m.poll ? m.poll.question : (m.message || '');
@@ -780,11 +786,11 @@ export default function Chat() {
     }
   };
 
-  const votePoll = (messageId, optionIndex) => {
+  const votePoll = useCallback((messageId, optionIndex) => {
     if (!user) { setNote('Login to vote in live polls.'); return; }
     if (!socket || !socket.connected || !messageId) return;
     socket.emit('chat poll vote', { messageId, optionIndex });
-  };
+  }, [user, socket]);
 
   const submitPoll = (e) => {
     e.preventDefault();
@@ -986,7 +992,7 @@ export default function Chat() {
                   <div key={msgKey}>
                     {showDay && m.createdAt && (
                       <div className="flex items-center justify-center my-4 first:mt-0">
-                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 px-3 py-0.5 rounded-full bg-white/75 dark:bg-slate-900/75 border border-slate-200/70 dark:border-slate-800/80 backdrop-blur-md">
+                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 px-3 py-0.5 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800/80">
                           {fmtDayLabel(m.createdAt)}
                         </span>
                       </div>
@@ -1034,6 +1040,7 @@ export default function Chat() {
                       {/* Clean swipeable bubble — zero side buttons */}
                       <SwipeableChatBubble
                         msg={m}
+                        msgKey={msgKey}
                         mine={mine}
                         isPoll={isPoll}
                         isMentioned={isMentioned}
@@ -1041,11 +1048,8 @@ export default function Chat() {
                         user={user}
                         showHeartBurst={heartBurstKey === msgKey}
                         onSwipeReply={startReply}
-                        onDoubleTapHeart={(target) => handleDoubleTapHeart(target, msgKey)}
-                        onOpenSheet={(target) => {
-                          setReportStep(false);
-                          setSheetMsg(target);
-                        }}
+                        onDoubleTapHeart={handleDoubleTapHeart}
+                        onOpenSheet={openActionSheet}
                         onVote={votePoll}
                       />
 

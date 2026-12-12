@@ -106,7 +106,7 @@ export function Home({ onReplayIntro, onOpenSearch }) {
             </Link>
             <Link
               to="/pyq"
-              className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/12 hover:bg-white/20 active:scale-95 text-white font-medium px-4 sm:px-5 py-2.5 text-sm sm:text-base backdrop-blur-md transition-all duration-150 whitespace-nowrap"
+              className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 active:scale-95 text-white font-medium px-4 sm:px-5 py-2.5 text-sm sm:text-base transition-colors transition-transform duration-150 whitespace-nowrap"
             >
               Browse PYQs
             </Link>
