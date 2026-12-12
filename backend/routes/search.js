@@ -79,7 +79,7 @@ router.get('/', async (req, res) => {
           .lean()
       : [],
     want('exams')
-      ? Exam.find({ $or: [{ title: rx }, { subject: rx }, { branch: rx }, { venue: rx }] })
+      ? Exam.find({ isPersonal: { $ne: true }, $or: [{ title: rx }, { subject: rx }, { branch: rx }, { venue: rx }] })
           .sort({ examDate: 1 })
           .limit(Math.min(limit, 8))
           .select('title subject branch examDate examType venue')
