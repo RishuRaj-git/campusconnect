@@ -75,6 +75,7 @@ async function generateWithRetry(ai, params, maxRetries = 2) {
 
 module.exports = {
   GEMINI_MODEL: 'gemini-4-hydrogen',
+  GEMINI_FAST_MODEL: 'gemini-3.5-flash-lite',
   getGeminiClient,
   classifyGeminiError,
   generateWithRetry

@@ -4,7 +4,7 @@ const net = require('net');
 const multer = require('multer');
 const rateLimit = require('express-rate-limit');
 const { Type, ThinkingLevel } = require('@google/genai');
-const { GEMINI_MODEL, getGeminiClient, classifyGeminiError, generateWithRetry } = require('../utils/gemini');
+const { GEMINI_MODEL, GEMINI_FAST_MODEL, getGeminiClient, classifyGeminiError, generateWithRetry } = require('../utils/gemini');
 
 // Dedicated limiter to protect Gemini API quota and outbound fetches
 const aiNoticeLimiter = rateLimit({
@@ -36,42 +36,54 @@ const NOTICE_CATEGORIES = [
     label: 'All Important',
     shortLabel: 'All',
     description: 'Latest urgent university notices, exam updates, academic circulars & deadlines',
-    seedUrl: 'https://www.cusb.ac.in/'
+    seedUrl: 'https://www.cusb.ac.in/',
+    rssQuery: 'site:cusb.ac.in (notice OR notification OR circular OR exam OR admission OR bulletin OR advertisement)',
+    keywords: /notice|notification|circular|exam|admission|cuet|ncet|ph\.?d|fee|hostel|result|schedule|bulletin|advertisement|scholarship|fellowship|office order|recruitment/i
   },
   {
     id: 'exams',
     label: 'Exams & Results',
     shortLabel: 'Exams',
     description: 'Exam schedules, admit cards, form deadlines, results & revaluation notices',
-    seedUrl: 'https://www.cusb.ac.in/examination/'
+    seedUrl: 'https://www.cusb.ac.in/examination/',
+    rssQuery: 'site:cusb.ac.in (examination OR exam OR semester OR result OR "date sheet" OR "admit card" OR revaluation OR viva)',
+    keywords: /exam|examination|semester|result|date sheet|schedule|admit card|revaluation|controller|marks|grade|viva|backlog/i
   },
   {
     id: 'admissions',
     label: 'Admissions & CUET',
     shortLabel: 'Admissions',
     description: 'UG/PG/PhD cut-offs, merit lists, counselling schedules & fee submission dates',
-    seedUrl: 'https://www.cusb.ac.in/admission/'
+    seedUrl: 'https://www.cusb.ac.in/admission/',
+    rssQuery: 'site:cusb.ac.in (admission OR CUET OR NCET OR "Ph.D" OR merit OR "cut-off" OR counselling OR bulletin)',
+    keywords: /admission|cuet|ncet|ph\.?d|itep|merit|cut-?off|counselling|seat|intake|bulletin|prospectus|registration|fee structure/i
   },
   {
     id: 'academics',
     label: 'Academic & Calendar',
     shortLabel: 'Academics',
     description: 'Academic calendar, semester registration, holidays, timetable & department circulars',
-    seedUrl: 'https://www.cusb.ac.in/academics/'
+    seedUrl: 'https://www.cusb.ac.in/academics/',
+    rssQuery: 'site:cusb.ac.in (academic OR calendar OR circular OR "office order" OR holiday OR timetable OR seminar OR workshop)',
+    keywords: /academic|calendar|circular|office order|holiday|timetable|syllabus|course|semester|department|workshop|webinar|convocation|notice/i
   },
   {
     id: 'hostel',
     label: 'Hostels & Scholarships',
     shortLabel: 'Hostel',
     description: 'Hostel allotment lists, mess fees, fellowship & scholarship circulars',
-    seedUrl: 'https://www.cusb.ac.in/'
+    seedUrl: 'https://www.cusb.ac.in/',
+    rssQuery: 'site:cusb.ac.in (hostel OR scholarship OR fellowship OR "fee structure" OR sports OR NSS OR welfare)',
+    keywords: /hostel|mess|allotment|scholarship|fellowship|stipend|fee|welfare|sports|nss|student|anti-?ragging/i
   },
   {
     id: 'recruitment',
     label: 'Jobs & Tenders',
     shortLabel: 'Jobs',
     description: 'Faculty, non-teaching, project staff recruitment, walk-in interviews & fellowships',
-    seedUrl: 'https://www.cusb.ac.in/'
+    seedUrl: 'https://www.cusb.ac.in/',
+    rssQuery: 'site:cusb.ac.in (recruitment OR advertisement OR "walk-in" OR interview OR JRF OR "research associate" OR tender)',
+    keywords: /recruitment|advertisement|post of|walk-?in|interview|jrf|junior research|research associate|project|faculty|non-teaching|vacancy|tender/i
   }
 ];
 
@@ -330,6 +342,93 @@ function extractHtmlSignals(html, baseUrl) {
   };
 }
 
+const GENERIC_NAV_TITLES = /^(faculty|about us|contact us|home|gallery|editorial board members|sitemap|alumni|library|administration|iqac|naac|nirf|rti|disclaimer|privacy policy)$/i;
+
+function parseGoogleRssItems(xml) {
+  const items = [];
+  const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
+  let m;
+  while ((m = itemRegex.exec(xml)) !== null) {
+    const block = m[1];
+    const rawTitle = (block.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || '').replace(/<!\[CDATA\[|\]\]>/g, '');
+    const title = decodeHtmlEntities(rawTitle)
+      .replace(/\s*[-–|]\s*Central University of South Bihar.*$/i, '')
+      .replace(/\s*[-–|]\s*CUSB.*$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const rawLink = (block.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || '').replace(/<!\[CDATA\[|\]\]>/g, '').trim();
+    const pubDate = (block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] || '').trim();
+    const url = sanitizePublicUrl(rawLink);
+    if (!title || title.length < 6 || GENERIC_NAV_TITLES.test(title) || !url) continue;
+    const ts = Date.parse(pubDate) || 0;
+    const formattedDate = ts ? new Date(ts).toISOString().slice(0, 10) : '';
+    items.push({ title: title.slice(0, 220), url, pubDate: formattedDate, ts });
+  }
+  return items;
+}
+
+// Fetches indexed official site:cusb.ac.in notices via Google News India RSS (hardcoded host, zero SSRF, free tier).
+async function fetchIndexedCusbNotices(cat, focus) {
+  const queries = [];
+  if (focus) {
+    queries.push(`site:cusb.ac.in ${focus}`);
+  }
+  queries.push(cat.rssQuery || 'site:cusb.ac.in');
+  if (cat.id !== 'all') {
+    queries.push('site:cusb.ac.in');
+  }
+
+  const results = await Promise.allSettled(
+    queries.map(async (q) => {
+      const feedUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-IN&gl=IN&ceid=IN:en`;
+      const res = await fetch(feedUrl, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; CampusConnectNoticeAgent/1.0)' },
+        signal: AbortSignal.timeout(7000)
+      });
+      if (!res.ok) return [];
+      const buf = await readLimitedBuffer(res, 1.5 * 1024 * 1024);
+      return parseGoogleRssItems(buf.toString('utf8'));
+    })
+  );
+
+  const seen = new Set();
+  const merged = [];
+  for (const r of results) {
+    if (r.status !== 'fulfilled') continue;
+    for (const item of r.value) {
+      const key = item.title.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+  }
+
+  const focusWords = focus
+    ? focus.toLowerCase().split(/\s+/).filter((w) => w.length >= 2)
+    : [];
+  const now = Date.now();
+  const oneYearMs = 365 * 24 * 60 * 60 * 1000;
+
+  const scored = merged.map((item) => {
+    let score = 0;
+    const lower = item.title.toLowerCase();
+    // Strong boost for recency (especially 2026 notices)
+    if (item.ts > 0) {
+      const age = Math.max(0, now - item.ts);
+      score += age < 90 * 24 * 60 * 60 * 1000 ? 40 : age < oneYearMs ? 25 : 5;
+    }
+    if (/2026|2027/.test(item.title)) score += 22;
+    if (cat.keywords && cat.keywords.test(item.title)) score += 25;
+    for (const w of focusWords) {
+      if (lower.includes(w)) score += 30;
+    }
+    return { ...item, score };
+  });
+
+  scored.sort((a, b) => (b.score - a.score) || (b.ts - a.ts));
+  return scored.slice(0, 28);
+}
+
 function parseJsonSafe(rawText, fallback) {
   if (!rawText || typeof rawText !== 'string') return fallback;
   let s = rawText.trim();
@@ -376,9 +475,9 @@ const SCAN_RESPONSE_SCHEMA = {
             items: { type: Type.STRING },
             description: 'Up to 3 short, concrete student action steps.'
           },
-          sourceUrl: { type: Type.STRING, description: 'Official https:// source URL from the page links if available, else empty string.' }
+          sourceId: { type: Type.INTEGER, description: 'The item number (1-based index) from the provided notice list.' }
         },
-        required: ['title', 'category', 'priority', 'summary']
+        required: ['title', 'category', 'priority', 'summary', 'sourceId']
       }
     }
   },
@@ -513,97 +612,115 @@ router.post('/scan', aiNoticeLimiter, async (req, res) => {
     return res.json({ ...cached.data, cached: true });
   }
 
-  // Try fetching the category page, then fall back to main CUSB homepage
-  const urlsToTry = cat.seedUrl === 'https://www.cusb.ac.in/'
-    ? ['https://www.cusb.ac.in/']
-    : [cat.seedUrl, 'https://www.cusb.ac.in/'];
-
-  let scraped = null;
-  for (const targetUrl of urlsToTry) {
-    try {
-      const resource = await fetchCusbResource(targetUrl, 6500);
-      if (!resource.isPdf) {
-        const extracted = extractHtmlSignals(resource.buffer.toString('utf8'), resource.finalUrl);
-        if (extracted.text.length > 200 || extracted.links.length > 0) {
-          scraped = { ...extracted, finalUrl: resource.finalUrl };
-          break;
-        }
+  // Run fast direct cusb.ac.in fetch (2.5s budget) and live site:cusb.ac.in index fetch in parallel
+  // so cloud hosts (Render/GCP) never stall waiting on geo-blocked timeouts.
+  const [directRes, indexedRes] = await Promise.allSettled([
+    (async () => {
+      const resource = await fetchCusbResource(cat.seedUrl, 2500);
+      if (resource.isPdf) return null;
+      const extracted = extractHtmlSignals(resource.buffer.toString('utf8'), resource.finalUrl);
+      if (extracted.text.length > 200 || extracted.links.length > 0) {
+        return { ...extracted, finalUrl: resource.finalUrl };
       }
-    } catch {
-      // Try next candidate URL
-    }
-  }
+      return null;
+    })(),
+    fetchIndexedCusbNotices(cat, focus)
+  ]);
 
-  if (!scraped) {
+  const scraped = directRes.status === 'fulfilled' ? directRes.value : null;
+  const indexedItems = indexedRes.status === 'fulfilled' && Array.isArray(indexedRes.value) ? indexedRes.value : [];
+
+  if (!scraped && indexedItems.length === 0) {
     return res.status(503).json({
       code: 'CUSB_UNREACHABLE',
-      error: 'cusb.ac.in did not respond to our server right now (university servers often block or slow down cloud requests). Open cusb.ac.in in your browser, then drop the notice PDF/screenshot or paste its text in the Summarize tab for an instant AI summary.'
+      error: 'Could not reach cusb.ac.in or its notice index right now. Open cusb.ac.in in your browser, then drop the notice PDF/screenshot or paste its text in the Summarize tab for an instant AI summary.'
     });
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const linksList = scraped.links
-    .slice(0, 35)
-    .map((l, idx) => `${idx + 1}. ${l.title} -> ${l.url}`)
-    .join('\n');
+  const mode = scraped ? 'live-page' : 'indexed-cusb';
+  const sourceList = scraped
+    ? scraped.links.slice(0, 25).map((l) => ({ title: l.title, url: l.url, pubDate: '' }))
+    : indexedItems.slice(0, 22);
 
-  const prompt = [
-    `Today's date: ${today}.`,
-    `Live CUSB page fetched from: ${scraped.finalUrl}`,
-    `Category filter: ${cat.label} (${cat.description}).`,
-    focus ? `Student focus query: "${focus}". Prioritize notices matching this topic.` : '',
-    '',
-    'Extract the 5 to 8 most important student notices/updates visible in the fetched CUSB page content and links below. Use ONLY facts present in the fetched page — never invent dates or links.',
-    '',
-    '--- EXTRACTED NOTICE LINKS ---',
-    linksList || '(none)',
-    '',
-    '--- PAGE TEXT EXCERPT ---',
-    scraped.text.slice(0, 14000)
-  ].filter(Boolean).join('\n');
+  const prompt = scraped
+    ? [
+        `Today's date: ${today}.`,
+        `Live CUSB page fetched from: ${scraped.finalUrl}`,
+        `Category filter: ${cat.label} (${cat.description}).`,
+        focus ? `Student focus query: "${focus}". Prioritize notices matching this topic.` : '',
+        '',
+        'Extract the 5 to 7 most important student notices/updates visible in the fetched CUSB page content and numbered links below. Set sourceId to the matching link number (or 0 if none). Never invent dates.',
+        '',
+        '--- NUMBERED NOTICE LINKS ---',
+        sourceList.map((l, idx) => `${idx + 1}. ${l.title}`).join('\n') || '(none)',
+        '',
+        '--- PAGE TEXT EXCERPT ---',
+        scraped.text.slice(0, 10000)
+      ].filter(Boolean).join('\n')
+    : [
+        `Today's date: ${today}.`,
+        `Category filter: ${cat.label} (${cat.description}).`,
+        focus ? `Student focus query: "${focus}". Prioritize notices matching this topic.` : '',
+        '',
+        'Below are real, indexed official notices & pages directly from cusb.ac.in (Central University of South Bihar, Gaya).',
+        'Pick the 5 to 6 most important, relevant notices for CUSB students in this category (preferring the most recent 2026 notices).',
+        'For each picked notice, set sourceId to its exact item number below, write a crisp 1-2 sentence summary and up to 2 practical next steps based strictly on its official title/context, preserve its exact date, and leave deadline empty if not explicitly stated.',
+        '',
+        '--- OFFICIAL INDEXED CUSB.AC.IN NOTICES ---',
+        sourceList
+          .map((item, idx) => `${idx + 1}. [${item.pubDate || 'Date N/A'}] ${item.title}`)
+          .join('\n')
+      ].filter(Boolean).join('\n');
 
   try {
     const response = await generateWithRetry(ai, {
-      model: GEMINI_MODEL,
+      model: GEMINI_FAST_MODEL,
       contents: prompt,
       config: {
         systemInstruction: [
           'You are the CampusConnect CUSB Notice Summary Agent for Central University of South Bihar students.',
-          'Extract high-signal notice information (deadlines, exam updates, admissions, academic circulars, required actions) strictly from the fetched cusb.ac.in page content provided.',
+          'Extract high-signal notice information strictly from the numbered official cusb.ac.in items provided.',
+          'Keep summaries brief and factual. Never invent deadlines, fees, or dates.',
           'Return valid JSON strictly matching the response schema.'
         ].join(' '),
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: 'application/json',
         responseSchema: SCAN_RESPONSE_SCHEMA
       }
     });
 
     const parsed = parseJsonSafe(response.text, { briefing: '', notices: [] });
-    const sources = scraped.links.slice(0, 10);
+    const sources = sourceList.slice(0, 10).map((i) => ({ title: i.title, url: i.url }));
 
     const notices = (Array.isArray(parsed.notices) ? parsed.notices : [])
       .slice(0, 10)
-      .map((n) => ({
-        title: String(n?.title || 'CUSB Notice').slice(0, 220),
-        category: String(n?.category || cat.shortLabel).slice(0, 40),
-        priority: normalizePriority(n?.priority),
-        date: String(n?.date || '').slice(0, 60),
-        deadline: String(n?.deadline || '').slice(0, 80),
-        whoItAffects: String(n?.whoItAffects || 'CUSB Students').slice(0, 140),
-        summary: String(n?.summary || '').slice(0, 800),
-        actionItems: (Array.isArray(n?.actionItems) ? n.actionItems : [])
-          .map((a) => String(a || '').trim().slice(0, 200))
-          .filter(Boolean)
-          .slice(0, 4),
-        sourceUrl: sanitizePublicUrl(n?.sourceUrl || '') || scraped.finalUrl
-      }))
+      .map((n) => {
+        const sid = Number(n?.sourceId);
+        const matchedSource = Number.isInteger(sid) && sid >= 1 && sid <= sourceList.length
+          ? sourceList[sid - 1]
+          : null;
+        return {
+          title: String(n?.title || matchedSource?.title || 'CUSB Notice').slice(0, 220),
+          category: String(n?.category || cat.shortLabel).slice(0, 40),
+          priority: normalizePriority(n?.priority),
+          date: String(n?.date || matchedSource?.pubDate || '').slice(0, 60),
+          deadline: String(n?.deadline || '').slice(0, 80),
+          whoItAffects: String(n?.whoItAffects || 'CUSB Students').slice(0, 140),
+          summary: String(n?.summary || '').slice(0, 800),
+          actionItems: (Array.isArray(n?.actionItems) ? n.actionItems : [])
+            .map((a) => String(a || '').trim().slice(0, 200))
+            .filter(Boolean)
+            .slice(0, 4),
+          sourceUrl: sanitizePublicUrl(matchedSource?.url || '') || (scraped ? scraped.finalUrl : cat.seedUrl)
+        };
+      })
       .filter((n) => n.summary);
 
     const payload = {
       category: categoryId,
       categoryLabel: cat.label,
       focus,
-      mode: 'live-page',
+      mode,
       fetchedAt: new Date().toISOString(),
       cached: false,
       briefing: String(parsed.briefing || '').slice(0, 600),
