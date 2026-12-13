@@ -4,6 +4,7 @@ import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import BrandLogo from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const tabs = [
   { to: '/', label: 'Home', icon: <path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z" /> },
@@ -260,6 +261,9 @@ export default function Navbar({ onOpenSearch }) {
               </button>
             )}
 
+            {/* Native PWA Install Button (auto-appears when installable or on iOS; hides once installed) */}
+            <PWAInstallButton variant="header" />
+
             {/* Consistent Notification Bell in the top bar (desktop & mobile) */}
             <NotificationButton items={notifItems} unread={unread} markAllRead={markAllRead} />
 
@@ -414,6 +418,8 @@ export default function Navbar({ onOpenSearch }) {
                   ))}
                 </div>
               </div>
+              {/* Install CampusConnect PWA Card (auto-hides once installed) */}
+              <PWAInstallButton variant="drawer" onAction={() => setMenuOpen(false)} />
             </div>
 
             {/* Drawer Footer: Logout or Login */}

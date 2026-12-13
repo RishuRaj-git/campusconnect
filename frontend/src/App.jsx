@@ -5,6 +5,7 @@ import { SavedProvider } from './context/SavedContext';
 import Navbar from './components/Navbar';
 import Intro from './components/Intro';
 import SmartSearch from './components/SmartSearch';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { AuthPage, Home, Discussions } from './pages/Core';
 import { CONTACT_EMAIL, MAKER } from './pages/Legal';
 import useReveal from './hooks/useReveal';
@@ -139,6 +140,7 @@ export default function App() {
           </div>
           <Navbar onOpenSearch={() => setSearchOpen(true)} />
           <AnimatedRoutes onReplayIntro={() => setIntro(true)} onOpenSearch={() => setSearchOpen(true)} />
+          <OfflineIndicator />
           <footer className="text-center text-xs opacity-80 pb-28 md:pb-8 space-y-1">
             <p>CampusConnect © 2026 — Where your campus talks.</p>
             <p>Made with ❤️ by <b>{MAKER}</b> • <a className="text-brand-600 link-anim" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> • <Link className="text-brand-600 link-anim" to="/privacy">Privacy Policy</Link></p>

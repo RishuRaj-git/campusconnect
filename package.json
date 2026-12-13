@@ -11,5 +11,8 @@
     "build": "npm --workspace=frontend run build",
     "start": "node backend/server.js",
     "lint": "node --check backend/server.js"
+  },
+  "devDependencies": {
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

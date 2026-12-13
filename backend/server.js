@@ -57,7 +57,7 @@ app.use(helmet({
       // The download button fetches file bytes from Cloudinary (restores the
       // real filename via blob). Without this, fetch() is refused and
       // downloads fall back to extensionless direct links.
-      'connect-src': ["'self'", 'https://res.cloudinary.com'],
+      'connect-src': ["'self'", 'https://res.cloudinary.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'],
       // Allows ONLY our tiny theme-boot script in index.html (exact hash —
       // nothing else inline can run).
       'script-src': ["'self'", "'sha256-+b0hIA56MLrkgHq+7JqSlZlF1cYTQTVEETZn7zAhS4s='"]
@@ -228,7 +228,17 @@ if (fs.existsSync(path.join(webDist, 'index.html'))) {
   app.use(express.static(webDist, {
     maxAge: '1h',
     setHeaders: (res, filePath) => {
-      if (filePath.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache');
+      if (
+        filePath.endsWith('index.html') ||
+        filePath.endsWith('sw.js') ||
+        filePath.endsWith('registerSW.js') ||
+        filePath.endsWith('manifest.webmanifest')
+      ) {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+      if (filePath.endsWith('.webmanifest')) {
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      }
     }
   }));
   app.get(/^\/(?!api|uploads|socket\.io|assets).*/, (req, res) =>
