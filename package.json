@@ -14,5 +14,8 @@
   },
   "devDependencies": {
     "vite-plugin-pwa": "^2.0.0"
+  },
+  "dependencies": {
+    "@google/genai": "^3.9.0"
   }
 }

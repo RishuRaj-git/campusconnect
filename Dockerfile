@@ -11,7 +11,7 @@ FROM node:20-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 COPY backend/package*.json ./
-RUN npm ci --omit=dev
+RUN npm install --omit=dev --no-audit --no-fund
 COPY backend/ ./
 # Single-service deploy: API serves these static files (see server.js)
 COPY --from=web /web/dist /frontend/dist

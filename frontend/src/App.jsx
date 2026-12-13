@@ -23,6 +23,7 @@ const ExamsPage = lazy(() => import('./pages/Exams').then((m) => ({ default: m.E
 const PrivacyPolicy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.PrivacyPolicy })));
 const Confessions = lazy(() => import('./pages/Confessions'));
 const SavedPage = lazy(() => import('./pages/Saved'));
+const NoticesAgent = lazy(() => import('./pages/NoticesAgent'));
 
 function RouteFallback() {
   return (
@@ -82,6 +83,7 @@ function AnimatedRoutes({ onReplayIntro, onOpenSearch }) {
             <Route path="/teachers" element={<Teachers />} />
             <Route path="/teachers/:id" element={<TeacherDetail />} />
             <Route path="/exams" element={<ExamsPage />} />
+            <Route path="/notices" element={<NoticesAgent />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/profile/:username" element={<Profile />} />
             <Route path="/admin" element={<Admin />} />

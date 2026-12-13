@@ -123,6 +123,30 @@ export function Home({ onReplayIntro, onOpenSearch }) {
         </div>
       </section>
       <ExamCountdown />
+      <Link
+        to="/notices"
+        className="card lift reveal group flex items-center justify-between gap-3 !p-3.5 sm:!p-4 border-indigo-500/25 bg-gradient-to-r from-indigo-500/[0.06] via-transparent to-sky-500/[0.06] dark:from-indigo-500/10 dark:to-sky-500/10"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-slate-900 text-white grid place-items-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+            <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" />
+              <path d="M5 19h14" />
+            </svg>
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-display font-bold text-sm sm:text-base leading-tight">
+              CUSB Notices AI Summary Agent
+            </h3>
+            <p className="text-xs opacity-75 truncate mt-0.5">
+              Extract key dates, deadlines &amp; action steps from official cusb.ac.in notices and PDFs
+            </p>
+          </div>
+        </div>
+        <span className="btn-primary !py-1.5 !px-3 text-xs shrink-0 whitespace-nowrap">
+          Open Agent →
+        </span>
+      </Link>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {HOME_FEATURES.map((f, i) => (
           <Link

@@ -10,6 +10,7 @@
     "seed": "node scripts/seed.js"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.11.0",
     "compression": "^1.7.4",

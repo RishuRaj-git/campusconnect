@@ -190,6 +190,7 @@ app.use('/api/confessions', require('./routes/confessions'));
 app.use('/api/search', require('./routes/search'));
 app.use('/api/saved', require('./routes/saved'));
 app.use('/api/chat', require('./routes/chat'));
+app.use('/api/notices-agent', require('./routes/noticesAgent'));
 
 // Unknown /api route → JSON (not the SPA fallback below)
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
@@ -206,7 +207,7 @@ app.get('/sitemap.xml', async (req, res) => {
     const ts = await Teacher.find().sort({ updatedAt: -1 }).limit(200).select('_id updatedAt').lean();
     // /auth is noindex, so it is intentionally absent here.
     const urls = [
-      '', '/discussions', '/confessions', '/chat', '/pyq', '/teachers', '/exams', '/privacy'
+      '', '/discussions', '/confessions', '/chat', '/pyq', '/teachers', '/exams', '/notices', '/privacy'
     ].map((p) => `<url><loc>${base}${p || '/'}</loc></url>`).join('\n');
     const tUrls = ts.map((t) => `  <url><loc>${base}/teachers/${t._id}</loc><lastmod>${t.updatedAt.toISOString().split('T')[0]}</lastmod></url>`).join('\n');
     res.header('Content-Type', 'application/xml');

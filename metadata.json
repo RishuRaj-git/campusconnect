@@ -1,0 +1,8 @@
+{
+  "name": "CampusConnect",
+  "description": "Where your campus talks — live group chat, Q&A threads, anonymous confessions, previous year papers, teacher ratings, exam countdowns, and CUSB Notices AI summary agent.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
