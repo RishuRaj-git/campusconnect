@@ -1,6 +1,9 @@
 const router = require('express').Router();
 const dns = require('dns').promises;
+const fs = require('fs');
 const net = require('net');
+const os = require('os');
+const path = require('path');
 const multer = require('multer');
 const rateLimit = require('express-rate-limit');
 const { Type, ThinkingLevel } = require('@google/genai');
@@ -89,10 +92,116 @@ const NOTICE_CATEGORIES = [
 
 const CATEGORY_MAP = new Map(NOTICE_CATEGORIES.map((c) => [c.id, c]));
 
-// Short-lived in-memory cache for successful live page scans
-const scanCache = new Map();
-const SCAN_CACHE_TTL_MS = 10 * 60 * 1000;
-const MAX_CACHE_ENTRIES = 40;
+// Persistent disk cache for category scans — renewed automatically every 7 days
+const RENEW_INTERVAL_DAYS = 7;
+const DISK_CACHE_TTL_MS = RENEW_INTERVAL_DAYS * 24 * 60 * 60 * 1000;
+const RENEW_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // Check every 6 hours for expired 7-day entries
+const PRIMARY_DATA_DIR = path.resolve(__dirname, '..', 'data');
+const PRIMARY_CACHE_FILE = path.join(PRIMARY_DATA_DIR, 'notices-cache.json');
+const FALLBACK_CACHE_FILE = path.join(os.tmpdir(), 'campusconnect-notices-cache.json');
+
+// Bounded in-memory cache for custom focus-filtered queries (10 min TTL)
+const focusScanCache = new Map();
+const FOCUS_CACHE_TTL_MS = 10 * 60 * 1000;
+const MAX_FOCUS_CACHE_ENTRIES = 40;
+
+// Persistent category cache loaded into memory from disk & synced back atomically
+const diskCategoryCache = new Map(); // categoryId -> { ts, expiresAt, data }
+// Single-flight deduplication so concurrent requests share one Gemini scan
+const inFlightScans = new Map();
+let activeCacheFile = PRIMARY_CACHE_FILE;
+
+function isDiskEntryFresh(entry) {
+  return Boolean(
+    entry &&
+    typeof entry.ts === 'number' &&
+    entry.data &&
+    Array.isArray(entry.data.notices) &&
+    entry.data.notices.length > 0 &&
+    Date.now() - entry.ts < DISK_CACHE_TTL_MS
+  );
+}
+
+function loadDiskCacheFromFile() {
+  const candidates = [PRIMARY_CACHE_FILE, FALLBACK_CACHE_FILE];
+  for (const filePath of candidates) {
+    try {
+      if (!fs.existsSync(filePath)) continue;
+      const raw = fs.readFileSync(filePath, 'utf8');
+      if (!raw || raw.length > 5 * 1024 * 1024) continue;
+      const parsed = JSON.parse(raw);
+      const categoriesObj = parsed && typeof parsed.categories === 'object' ? parsed.categories : null;
+      if (!categoriesObj) continue;
+
+      let loadedCount = 0;
+      for (const [catId, entry] of Object.entries(categoriesObj)) {
+        if (!CATEGORY_MAP.has(catId)) continue;
+        if (!entry || typeof entry.ts !== 'number' || !entry.data || !Array.isArray(entry.data.notices)) continue;
+        diskCategoryCache.set(catId, {
+          ts: entry.ts,
+          expiresAt: entry.expiresAt || new Date(entry.ts + DISK_CACHE_TTL_MS).toISOString(),
+          data: entry.data
+        });
+        loadedCount++;
+      }
+      if (loadedCount > 0) {
+        activeCacheFile = filePath;
+        return loadedCount;
+      }
+    } catch (err) {
+      console.warn(`⚠️ Could not read notices disk cache (${path.basename(filePath)}):`, err.message);
+    }
+  }
+  return 0;
+}
+
+function saveDiskCacheToFile() {
+  const categories = {};
+  for (const [catId, entry] of diskCategoryCache.entries()) {
+    if (!CATEGORY_MAP.has(catId)) continue;
+    categories[catId] = {
+      ts: entry.ts,
+      expiresAt: entry.expiresAt,
+      data: entry.data
+    };
+  }
+  const serialized = JSON.stringify({
+    version: 1,
+    renewIntervalDays: RENEW_INTERVAL_DAYS,
+    savedAt: new Date().toISOString(),
+    categories
+  }, null, 2);
+
+  const targets = [PRIMARY_CACHE_FILE, FALLBACK_CACHE_FILE];
+  for (const targetFile of targets) {
+    try {
+      const dir = path.dirname(targetFile);
+      fs.mkdirSync(dir, { recursive: true });
+      const tmpFile = `${targetFile}.tmp-${process.pid}-${Date.now()}`;
+      fs.writeFileSync(tmpFile, serialized, { encoding: 'utf8', mode: 0o644 });
+      fs.renameSync(tmpFile, targetFile);
+      activeCacheFile = targetFile;
+      return true;
+    } catch (err) {
+      console.warn(`⚠️ Could not write notices disk cache (${path.basename(targetFile)}):`, err.message);
+    }
+  }
+  return false;
+}
+
+function attachCacheMetadata(entry, fromCache) {
+  const nextRenewalAt = entry.expiresAt || new Date(entry.ts + DISK_CACHE_TTL_MS).toISOString();
+  return {
+    ...entry.data,
+    cached: fromCache,
+    savedOnDisk: true,
+    renewIntervalDays: RENEW_INTERVAL_DAYS,
+    nextRenewalAt
+  };
+}
+
+// Hydrate preloaded notices from disk immediately at module load
+loadDiskCacheFromFile();
 
 function detectAllowedNoticeMime(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
@@ -577,40 +686,15 @@ function formatSummaryResponse(parsed, extra = {}) {
   };
 }
 
-// GET /api/notices-agent/sources — curated CUSB notice categories & portal shortcuts
-router.get('/sources', (req, res) => {
-  res.json({
-    university: 'Central University of South Bihar (CUSB)',
-    officialPortal: 'https://www.cusb.ac.in/',
-    categories: NOTICE_CATEGORIES.map(({ id, label, shortLabel, description, seedUrl }) => ({
-      id,
-      label,
-      shortLabel,
-      description,
-      seedUrl
-    }))
-  });
-});
-
-// POST /api/notices-agent/scan — direct live CUSB page scan (free-tier friendly, no Search Grounding required)
-router.post('/scan', aiNoticeLimiter, async (req, res) => {
+async function performLiveScan(categoryId, focus = '') {
   const ai = getGeminiClient();
   if (!ai) {
-    return res.status(503).json({
-      error: 'AI Notice Agent is not configured yet (missing GEMINI_API_KEY on server).'
-    });
+    const err = new Error('AI Notice Agent is not configured yet (missing GEMINI_API_KEY on server).');
+    err.status = 503;
+    throw err;
   }
 
-  const categoryId = CATEGORY_MAP.has(req.body?.category) ? req.body.category : 'all';
-  const focus = typeof req.body?.focus === 'string' ? req.body.focus.trim().slice(0, 160) : '';
-  const forceRefresh = Boolean(req.body?.forceRefresh);
-  const cat = CATEGORY_MAP.get(categoryId);
-
-  const cacheKey = `${categoryId}::${focus.toLowerCase()}`;
-  const cached = scanCache.get(cacheKey);
-  if (!forceRefresh && cached && Date.now() - cached.ts < SCAN_CACHE_TTL_MS) {
-    return res.json({ ...cached.data, cached: true });
-  }
+  const cat = CATEGORY_MAP.get(categoryId) || CATEGORY_MAP.get('all');
 
   // Run fast direct cusb.ac.in fetch (2.5s budget) and live site:cusb.ac.in index fetch in parallel
   // so cloud hosts (Render/GCP) never stall waiting on geo-blocked timeouts.
@@ -631,10 +715,10 @@ router.post('/scan', aiNoticeLimiter, async (req, res) => {
   const indexedItems = indexedRes.status === 'fulfilled' && Array.isArray(indexedRes.value) ? indexedRes.value : [];
 
   if (!scraped && indexedItems.length === 0) {
-    return res.status(503).json({
-      code: 'CUSB_UNREACHABLE',
-      error: 'Could not reach cusb.ac.in or its notice index right now. Open cusb.ac.in in your browser, then drop the notice PDF/screenshot or paste its text in the Summarize tab for an instant AI summary.'
-    });
+    const err = new Error('Could not reach cusb.ac.in or its notice index right now. Open cusb.ac.in in your browser, then drop the notice PDF/screenshot or paste its text in the Summarize tab for an instant AI summary.');
+    err.status = 503;
+    err.code = 'CUSB_UNREACHABLE';
+    throw err;
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -673,73 +757,227 @@ router.post('/scan', aiNoticeLimiter, async (req, res) => {
           .join('\n')
       ].filter(Boolean).join('\n');
 
-  try {
-    const response = await generateWithRetry(ai, {
-      model: GEMINI_FAST_MODEL,
-      contents: prompt,
-      config: {
-        systemInstruction: [
-          'You are the CampusConnect CUSB Notice Summary Agent for Central University of South Bihar students.',
-          'Extract high-signal notice information strictly from the numbered official cusb.ac.in items provided.',
-          'Keep summaries brief and factual. Never invent deadlines, fees, or dates.',
-          'Return valid JSON strictly matching the response schema.'
-        ].join(' '),
-        responseMimeType: 'application/json',
-        responseSchema: SCAN_RESPONSE_SCHEMA
-      }
-    });
-
-    const parsed = parseJsonSafe(response.text, { briefing: '', notices: [] });
-    const sources = sourceList.slice(0, 10).map((i) => ({ title: i.title, url: i.url }));
-
-    const notices = (Array.isArray(parsed.notices) ? parsed.notices : [])
-      .slice(0, 10)
-      .map((n) => {
-        const sid = Number(n?.sourceId);
-        const matchedSource = Number.isInteger(sid) && sid >= 1 && sid <= sourceList.length
-          ? sourceList[sid - 1]
-          : null;
-        return {
-          title: String(n?.title || matchedSource?.title || 'CUSB Notice').slice(0, 220),
-          category: String(n?.category || cat.shortLabel).slice(0, 40),
-          priority: normalizePriority(n?.priority),
-          date: String(n?.date || matchedSource?.pubDate || '').slice(0, 60),
-          deadline: String(n?.deadline || '').slice(0, 80),
-          whoItAffects: String(n?.whoItAffects || 'CUSB Students').slice(0, 140),
-          summary: String(n?.summary || '').slice(0, 800),
-          actionItems: (Array.isArray(n?.actionItems) ? n.actionItems : [])
-            .map((a) => String(a || '').trim().slice(0, 200))
-            .filter(Boolean)
-            .slice(0, 4),
-          sourceUrl: sanitizePublicUrl(matchedSource?.url || '') || (scraped ? scraped.finalUrl : cat.seedUrl)
-        };
-      })
-      .filter((n) => n.summary);
-
-    const payload = {
-      category: categoryId,
-      categoryLabel: cat.label,
-      focus,
-      mode,
-      fetchedAt: new Date().toISOString(),
-      cached: false,
-      briefing: String(parsed.briefing || '').slice(0, 600),
-      notices,
-      sources
-    };
-
-    if (scanCache.size >= MAX_CACHE_ENTRIES) {
-      const oldestKey = scanCache.keys().next().value;
-      if (oldestKey) scanCache.delete(oldestKey);
+  const response = await generateWithRetry(ai, {
+    model: GEMINI_FAST_MODEL,
+    contents: prompt,
+    config: {
+      systemInstruction: [
+        'You are the CampusConnect CUSB Notice Summary Agent for Central University of South Bihar students.',
+        'Extract high-signal notice information strictly from the numbered official cusb.ac.in items provided.',
+        'Keep summaries brief and factual. Never invent deadlines, fees, or dates.',
+        'Return valid JSON strictly matching the response schema.'
+      ].join(' '),
+      responseMimeType: 'application/json',
+      responseSchema: SCAN_RESPONSE_SCHEMA
     }
-    scanCache.set(cacheKey, { ts: Date.now(), data: payload });
+  });
 
-    return res.json(payload);
-  } catch (err) {
-    console.error('CUSB notice scan error:', err?.message || err);
-    const mapped = classifyGeminiError(err);
-    return res.status(mapped.status).json({ error: mapped.error });
+  const parsed = parseJsonSafe(response.text, { briefing: '', notices: [] });
+  const sources = sourceList.slice(0, 10).map((i) => ({ title: i.title, url: i.url }));
+
+  const notices = (Array.isArray(parsed.notices) ? parsed.notices : [])
+    .slice(0, 10)
+    .map((n) => {
+      const sid = Number(n?.sourceId);
+      const matchedSource = Number.isInteger(sid) && sid >= 1 && sid <= sourceList.length
+        ? sourceList[sid - 1]
+        : null;
+      return {
+        title: String(n?.title || matchedSource?.title || 'CUSB Notice').slice(0, 220),
+        category: String(n?.category || cat.shortLabel).slice(0, 40),
+        priority: normalizePriority(n?.priority),
+        date: String(n?.date || matchedSource?.pubDate || '').slice(0, 60),
+        deadline: String(n?.deadline || '').slice(0, 80),
+        whoItAffects: String(n?.whoItAffects || 'CUSB Students').slice(0, 140),
+        summary: String(n?.summary || '').slice(0, 800),
+        actionItems: (Array.isArray(n?.actionItems) ? n.actionItems : [])
+          .map((a) => String(a || '').trim().slice(0, 200))
+          .filter(Boolean)
+          .slice(0, 4),
+        sourceUrl: sanitizePublicUrl(matchedSource?.url || '') || (scraped ? scraped.finalUrl : cat.seedUrl)
+      };
+    })
+    .filter((n) => n.summary);
+
+  const nowTs = Date.now();
+  const payload = {
+    category: cat.id,
+    categoryLabel: cat.label,
+    focus,
+    mode,
+    fetchedAt: new Date(nowTs).toISOString(),
+    cached: false,
+    briefing: String(parsed.briefing || '').slice(0, 600),
+    notices,
+    sources
+  };
+
+  if (!focus) {
+    const entry = {
+      ts: nowTs,
+      expiresAt: new Date(nowTs + DISK_CACHE_TTL_MS).toISOString(),
+      data: payload
+    };
+    diskCategoryCache.set(cat.id, entry);
+    saveDiskCacheToFile();
+    return attachCacheMetadata(entry, false);
   }
+
+  const focusKey = `${cat.id}::${focus.toLowerCase()}`;
+  if (focusScanCache.size >= MAX_FOCUS_CACHE_ENTRIES) {
+    const oldestKey = focusScanCache.keys().next().value;
+    if (oldestKey) focusScanCache.delete(oldestKey);
+  }
+  focusScanCache.set(focusKey, { ts: nowTs, data: payload });
+  return { ...payload, savedOnDisk: false, renewIntervalDays: RENEW_INTERVAL_DAYS };
+}
+
+async function runSingleFlightScan(categoryId, focus = '') {
+  const flightKey = `${categoryId}::${focus.toLowerCase()}`;
+  if (inFlightScans.has(flightKey)) {
+    return inFlightScans.get(flightKey);
+  }
+  const promise = performLiveScan(categoryId, focus).finally(() => {
+    inFlightScans.delete(flightKey);
+  });
+  inFlightScans.set(flightKey, promise);
+  return promise;
+}
+
+let renewalJobRunning = false;
+
+async function renewExpiredCategoriesInBackground(options = {}) {
+  if (renewalJobRunning) return { skipped: true };
+  if (!getGeminiClient()) return { skipped: true, reason: 'missing-key' };
+
+  const forceAll = Boolean(options.forceAll);
+  renewalJobRunning = true;
+  const renewed = [];
+  try {
+    for (const cat of NOTICE_CATEGORIES) {
+      const existing = diskCategoryCache.get(cat.id);
+      if (!forceAll && isDiskEntryFresh(existing)) continue;
+      try {
+        await runSingleFlightScan(cat.id, '');
+        renewed.push(cat.id);
+        // Polite spacing between categories to stay safely within free-tier RPM limits
+        await new Promise((r) => setTimeout(r, 1500));
+      } catch (err) {
+        console.warn(`⚠️ Background notice renewal failed for "${cat.id}":`, err?.message || err);
+        if (err?.status === 429) break;
+      }
+    }
+    if (renewed.length > 0) {
+      console.log(`✅ Renewed & saved CUSB notices on disk (${path.basename(activeCacheFile)}): ${renewed.join(', ')}`);
+    }
+    return { renewed };
+  } finally {
+    renewalJobRunning = false;
+  }
+}
+
+// Schedule automatic preloading on startup + periodic 7-day renewal check (non-blocking)
+if (process.env.DISABLE_NOTICE_AUTO_PRELOAD !== '1') {
+  setTimeout(() => {
+    renewExpiredCategoriesInBackground().catch(() => {});
+  }, 4000).unref();
+
+  setInterval(() => {
+    renewExpiredCategoriesInBackground().catch(() => {});
+  }, RENEW_CHECK_INTERVAL_MS).unref();
+}
+
+// GET /api/notices-agent/sources — curated CUSB notice categories, cache status & portal shortcuts
+router.get('/sources', (req, res) => {
+  res.json({
+    university: 'Central University of South Bihar (CUSB)',
+    officialPortal: 'https://www.cusb.ac.in/',
+    renewIntervalDays: RENEW_INTERVAL_DAYS,
+    categories: NOTICE_CATEGORIES.map(({ id, label, shortLabel, description, seedUrl }) => {
+      const entry = diskCategoryCache.get(id);
+      return {
+        id,
+        label,
+        shortLabel,
+        description,
+        seedUrl,
+        preloaded: isDiskEntryFresh(entry),
+        fetchedAt: entry?.data?.fetchedAt || null,
+        nextRenewalAt: entry?.expiresAt || null
+      };
+    })
+  });
+});
+
+// GET /api/notices-agent/preloaded — instant disk-cached notices (auto-renews every 7 days)
+router.get('/preloaded', async (req, res) => {
+  const rawCat = typeof req.query?.category === 'string' ? req.query.category.trim() : 'all';
+  const categoryId = CATEGORY_MAP.has(rawCat) ? rawCat : 'all';
+
+  const existing = diskCategoryCache.get(categoryId);
+  if (isDiskEntryFresh(existing)) {
+    return res.json(attachCacheMetadata(existing, true));
+  }
+
+  // If expired or missing, renew on demand (protected by rate limiter)
+  return aiNoticeLimiter(req, res, async () => {
+    try {
+      const fresh = await runSingleFlightScan(categoryId, '');
+      return res.json(fresh);
+    } catch (err) {
+      // Gracefully serve last saved disk notices if temporary renewal fails
+      if (existing?.data?.notices?.length > 0) {
+        return res.json({ ...attachCacheMetadata(existing, true), staleFallback: true });
+      }
+      if (err?.status && err?.message) {
+        return res.status(err.status).json({ code: err.code || undefined, error: err.message });
+      }
+      console.error('CUSB preloaded notice error:', err?.message || err);
+      const mapped = classifyGeminiError(err);
+      return res.status(mapped.status).json({ error: mapped.error });
+    }
+  });
+});
+
+// POST /api/notices-agent/scan — live CUSB scan (serves 7-day disk cache unless focus filter or forceRefresh)
+router.post('/scan', async (req, res) => {
+  const categoryId = CATEGORY_MAP.has(req.body?.category) ? req.body.category : 'all';
+  const focus = typeof req.body?.focus === 'string' ? req.body.focus.trim().slice(0, 160) : '';
+  const forceRefresh = Boolean(req.body?.forceRefresh);
+
+  if (!focus && !forceRefresh) {
+    const existing = diskCategoryCache.get(categoryId);
+    if (isDiskEntryFresh(existing)) {
+      return res.json(attachCacheMetadata(existing, true));
+    }
+  } else if (focus && !forceRefresh) {
+    const focusKey = `${categoryId}::${focus.toLowerCase()}`;
+    const cachedFocus = focusScanCache.get(focusKey);
+    if (cachedFocus && Date.now() - cachedFocus.ts < FOCUS_CACHE_TTL_MS) {
+      return res.json({ ...cachedFocus.data, cached: true, savedOnDisk: false, renewIntervalDays: RENEW_INTERVAL_DAYS });
+    }
+  }
+
+  return aiNoticeLimiter(req, res, async () => {
+    try {
+      const payload = await runSingleFlightScan(categoryId, focus);
+      return res.json(payload);
+    } catch (err) {
+      // If a non-forced category load fails, fall back to saved disk notices if available
+      if (!focus && !forceRefresh) {
+        const stale = diskCategoryCache.get(categoryId);
+        if (stale?.data?.notices?.length > 0) {
+          return res.json({ ...attachCacheMetadata(stale, true), staleFallback: true });
+        }
+      }
+      if (err?.status && err?.message) {
+        return res.status(err.status).json({ code: err.code || undefined, error: err.message });
+      }
+      console.error('CUSB notice scan error:', err?.message || err);
+      const mapped = classifyGeminiError(err);
+      return res.status(mapped.status).json({ error: mapped.error });
+    }
+  });
 });
 
 // POST /api/notices-agent/summarize — free-tier summary from pasted notice text OR direct live cusb.ac.in URL/PDF
@@ -929,5 +1167,7 @@ router.post('/summarize-file', aiNoticeLimiter, uploadNotice.single('file'), asy
     return res.status(mapped.status).json({ error: mapped.error });
   }
 });
+
+router.renewExpiredCategories = renewExpiredCategoriesInBackground;
 
 module.exports = router;

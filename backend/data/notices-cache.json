@@ -1,0 +1,749 @@
+{
+  "version": 1,
+  "renewIntervalDays": 7,
+  "savedAt": "2026-12-14T14:12:51.000Z",
+  "categories": {
+    "exams": {
+      "ts": 1797257469503,
+      "expiresAt": "2026-12-21T14:11:09.503Z",
+      "data": {
+        "category": "exams",
+        "categoryLabel": "Exams & Results",
+        "focus": "",
+        "mode": "indexed-cusb",
+        "fetchedAt": "2026-12-14T14:11:09.503Z",
+        "cached": false,
+        "briefing": "Recent examination updates at Central University of South Bihar include schedules for semester exams, end-term timetables for December 2026, and national examination notifications. Students should review their specific course timetables and examination room allocations.",
+        "notices": [
+          {
+            "title": "Semester Examination 2026",
+            "category": "Exams",
+            "priority": "urgent",
+            "date": "2026-11-30",
+            "deadline": "",
+            "whoItAffects": "All UG and PG students",
+            "summary": "General notices and guidelines regarding the Semester Examination 2026 have been issued. Students enrolled in odd semester programmes should check portal details.",
+            "actionItems": [
+              "Check portal for specific exam instructions",
+              "Ensure registration for odd semester exams"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPT2lKZWxMeU1BMXFFdVoza1QzbGZDMlctc3NzcVBaZmVFM2JuZThHeTVaOWtpSXpNVC1fRW5YQ3JTUkZQUWR0UnRGVl84QXZzSGZ0Smhvak56TG05WGJnWHVGeGI1ZXJjbGNHWnJ1emFVcHpSeXl6RUJJRC11NkdvckxQcVZqUGpF?oc=5"
+          },
+          {
+            "title": "Central University of South Bihar Time-Table of End-Term Examination - December, 2026 Semester-V",
+            "category": "Exams",
+            "priority": "urgent",
+            "date": "2026-11-19",
+            "deadline": "",
+            "whoItAffects": "Semester-V students",
+            "summary": "The official timetable for the End-Term Examination of Semester-V scheduled for December 2026 has been published. Fifth-semester students must verify their exam dates and timings.",
+            "actionItems": [
+              "Download the Semester-V end-term timetable",
+              "Note down individual course exam dates"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9kVHZySWlpVjR2aG1WckVndVQ1R2dDU3A1MFpOdnQzajNDYkFLTE1MejNsQ3hrdEl1UUlMWFhQLWpjaU52QkJaUHd5eFpTbEZSeGwwaDdHZlNnZUtZWTVyWHAtemgwMFpVZGZXeGVR?oc=5"
+          },
+          {
+            "title": "Information regarding Bharat BoudhIKS National Examination 2026",
+            "category": "Exams",
+            "priority": "info",
+            "date": "2026-11-21",
+            "deadline": "",
+            "whoItAffects": "Registered participants of Bharat BoudhIKS National Examination",
+            "summary": "Information and updates regarding the Bharat BoudhIKS National Examination 2026 have been released. Participants can check relevant schedules and guidelines.",
+            "actionItems": [
+              "Review examination guidelines",
+              "Verify registration status"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMixgJBVV95cUxPampycng0UUdTZjdCTUhQTlJQOUVfMVN0MktCUFNkRnBQeWk2NkVZMjR3RUgtVnlqZG4yeHg2R0ZWNkNSZndYZjFqNXdybUp4OU83elRyYmVmUDJjcGF5YUpWVjNzMFVjX2xkaHczZkNuR3NIZmtHS0NUdzhJa1FiMlo4NkxfTGlYZzF2ajF4ODgwdTdtcDRKQzhuNDV0SFVtN1kyYXpiSTNmMkdkUzJ5a2xJYU1ydTRwZjhQNWtlbHllSUdrMVJlSmo3X2dfRnpCUEphcVRXRFZXM1NRVy0zNk1WcDRfMFJsYWwzWDZwMm95YWVWWUxsVDAtZEVZb2RwR3loa1VzMXZzU0cxeTZhOGZMaHBpbWc2SGhTaGVCanlxeFRremZ5UHhoMzVGMFBKWmQ5QVZaUVNXR0lKQW1VU2hRUi1NQQ?oc=5"
+          },
+          {
+            "title": "Examination Room No. and Schedule Details",
+            "category": "Exams",
+            "priority": "info",
+            "date": "2026-05-19",
+            "deadline": "",
+            "whoItAffects": "Students taking specific VAC and regular courses",
+            "summary": "Room allocation and schedule details for specific course examinations have been announced. Students should check their designated examination room numbers.",
+            "actionItems": [
+              "Check course code and room number",
+              "Reach the exam hall on time"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1ieThHVktQS3NyeHFXY3B5d3ktbk4xV1gtOHk0ZktQSXlyTXU0M1kzVmVxM1lWTXpmRERlbmdwamtOcXUyaFBPRFVUNlZwcy1tRHdORGZ4Y1NBeXg1TzloYTJqWmFMLXVx?oc=5"
+          },
+          {
+            "title": "Semester Result December 2025",
+            "category": "Exams",
+            "priority": "info",
+            "date": "2025-12-28",
+            "deadline": "",
+            "whoItAffects": "Students who appeared for December 2025 semester exams",
+            "summary": "Semester results for examinations conducted in December 2025 have been officially declared. Students can check their scorecards on the university portal.",
+            "actionItems": [
+              "Access university result portal",
+              "Download semester scorecard"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPS2N3TFR4eDFVZWZWMFpfMWRjT3RWeHJGVTZxTjk4MmVmdXZuOG1IdFRNaV8wdmVNX3VlM1NKQkRRMElwT3E3RTZUbEZlSWV5RExBcW5MdmtORUp0V05XUlM3cWxEM3gydGRwSXZHa3RueFBHU0duV2VNLWVqZlA1aURNREN2T1d5REkySm9RVlNjVnZLNWkyVGdYQUhld2ZkTU9Db001cDNaMldpYXROdnBrZXhGRjJVbHRsWg?oc=5"
+          }
+        ],
+        "sources": [
+          {
+            "title": "Semester Examination 2026",
+            "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPT2lKZWxMeU1BMXFFdVoza1QzbGZDMlctc3NzcVBaZmVFM2JuZThHeTVaOWtpSXpNVC1fRW5YQ3JTUkZQUWR0UnRGVl84QXZzSGZ0Smhvak56TG05WGJnWHVGeGI1ZXJjbGNHWnJ1emFVcHpSeXl6RUJJRC11NkdvckxQcVZqUGpF?oc=5"
+          },
+          {
+            "title": "Information regarding भारत बौद्धिक्स राष्ट्रीय परीक्षा 2.0 (Bharat BoudhIKS National Examination 2026) [CUSB Gaya, November 21, 2026]",
+            "url": "https://news.google.com/rss/articles/CBMixgJBVV95cUxPampycng0UUdTZjdCTUhQTlJQOUVfMVN0MktCUFNkRnBQeWk2NkVZMjR3RUgtVnlqZG4yeHg2R0ZWNkNSZndYZjFqNXdybUp4OU83elRyYmVmUDJjcGF5YUpWVjNzMFVjX2xkaHczZkNuR3NIZmtHS0NUdzhJa1FiMlo4NkxfTGlYZzF2ajF4ODgwdTdtcDRKQzhuNDV0SFVtN1kyYXpiSTNmMkdkUzJ5a2xJYU1ydTRwZjhQNWtlbHllSUdrMVJlSmo3X2dfRnpCUEphcVRXRFZXM1NRVy0zNk1WcDRfMFJsYWwzWDZwMm95YWVWWUxsVDAtZEVZb2RwR3loa1VzMXZzU0cxeTZhOGZMaHBpbWc2SGhTaGVCanlxeFRremZ5UHhoMzVGMFBKWmQ5QVZaUVNXR0lKQW1VU2hRUi1NQQ?oc=5"
+          },
+          {
+            "title": "Central University of South Bihar Time-Table of End-Term Examination - December, 2026 Semester-V",
+            "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9kVHZySWlpVjR2aG1WckVndVQ1R2dDU3A1MFpOdnQzajNDYkFLTE1MejNsQ3hrdEl1UUlMWFhQLWpjaU52QkJaUHd5eFpTbEZSeGwwaDdHZlNnZUtZWTVyWHAtemgwMFpVZGZXeGVR?oc=5"
+          },
+          {
+            "title": "F. No. CUSB/Acad/44- 434/2025/AE-1033 Date: 23.06.2026 RESULT",
+            "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFBfN3Q1UG56WF8xV2loakhCUTY4VDcwWmc2TnRkYjZKWjNDVzJJUXBZUTlWZ3I2N3hMWDV0SU85LS1zYUphQ3N3RVVsWUVxOTNKZUZmTl9DbGphMTZLV0xCUw?oc=5"
+          },
+          {
+            "title": "Date Time Course Code Course Title Examination Room No. 5/7/2026 10:00 am- 12:00pm VAC-3 243 5/8/2026 10:00 am- 12:00pm VAC-4 24",
+            "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1ieThHVktQS3NyeHFXY3B5d3ktbk4xV1gtOHk0ZktQSXlyTXU0M1kzVmVxM1lWTXpmRERlbmdwamtOcXUyaFBPRFVUNlZwcy1tRHdORGZ4Y1NBeXg1TzloYTJqWmFMLXVx?oc=5"
+          },
+          {
+            "title": "Date Time Course Code Course Title Examination Room No. 5/7/2026 10:00 A.M. - 01:00 P.M. MLISC82DC00105 Management and Organizat",
+            "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5zTE9iSlZUVmJfMmJSZGF5WC1PMkxzTXFaZXNjbVFOLVdRYnBVUFg5aFFRcGNEd1B5aUZuRlhaT1BodHpKa1kzTWwydTRibzZrNlpmeUlkVEJzb0lZNkhBc2FEVjVsMmVGQU54ZA?oc=5"
+          },
+          {
+            "title": "Felicitation of Bharat BoudhIKS National Examination 2026 toppers at NIT Patna, April 19, 2026",
+            "url": "https://news.google.com/rss/articles/CBMikgJBVV95cUxNWFRsY2ctN1Vtam1nQkRyMHRfLTd1YnVtc2h1QnRBZUM5cXpOX0VHMkpVZEpRUC13ZXpwTmhuTE5PNFZaRmh3amFOV2x3Z2ozYXZDQ3B3T3lUWEhFTmp0M3p2NjN1TXRiUzhWSWcwcmZlb3lzYnNFYmZBWHBUWlI0RDZyYmIyWExLcmR0TEpHS2JRZGg5ajctaGplM2ttMnlHd2Z6azRHbjhYUHFWZmxfby1XUS1wTzFJWVNBdmF0anJhY0taVHNndWFyZWNreGRqQWFleXNIemxJZFNlOThiVS1KYWJlQmpieG1YLWpLd2pNUW54Vm9MWm1zR3QwTkdpeEdUMDhtX2ZBblFxcHE5Y3p3?oc=5"
+          },
+          {
+            "title": "भारत बौद्धिक्स राष्ट्रीय परीक्षा (Bharat BoudhIKS Examination) 2026 to be organized by CUSB Gaya Ji (January 31, 2026)",
+            "url": "https://news.google.com/rss/articles/CBMisgJBVV95cUxQdE5jczFuSTd0LTNMcElhOEtEZ09iSWxyYVU2d3JpVmxxUFlZU1Nkazloa0V2U2I1eXRwNTN2OTJXcmV0MWgxVzFNbWFPMjVrX013Q1MweUltODZyakQ0WG83TlA1SExNYzZJdU5WNjlMTUNzMC1TNXJDUzNac19wVmpQWGQ5ZjhhcjlkaWp4Q0xJS1hFb01Xdkx5NHNOOUs3ZnBOZDBwMHlNUlM3c3N0ZWVtQzBkUk43VDd1S1NrcU55czIzbEJ1NzlMNENQSVljLVlXc2JTZzdqdFgyVzE2Mzg3dkdiTDBXTm01SEdMdkgwMmpYWHZ4ZkM4a3dId1NMcmJaTVRpQmhZSDVOTVY5VHBIc2pLNUVlVkFNajJ3ZDRWa0FrMFJERVliVUVZYkVNT3c?oc=5"
+          },
+          {
+            "title": "F. No. : CUSB/Acad/6-4/2013/0010 Date: 6 January, 2026 NOTICE Subject: Implementation of Academic Calendar of Even Semester (Jan",
+            "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9EYXgxcDgtcFhXOEdUVG53OHNpQ3cwSkZpUGZaZ0VXZm9jSU5pYVVzcGhENWVxS1JlZHhTQ19GVjdJbEVjejR0VmhCaGh1THNIVXRBVHpnVEJ0WUY4RlQ5Um5qOXdTSW9GOVE?oc=5"
+          },
+          {
+            "title": "F. No. CUSB/Acad/44- 440/2025/AE-009 Date: 05.01.2026 RESULT",
+            "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE8wdEEzT2pkMEhVenhyWHdHY1A1dURGR0p0T2FrTzlsYUxXbjlyVXo2ZTMtektac0Rqb1pkLVplUUlhQTNLb1pYcFdLQkk5NE9hR1BWZm4yRjhOSi1CZDlERjVwY0RHNjNjYk83Zw?oc=5"
+          }
+        ]
+      }
+    },
+    "hostel": {
+      "ts": 1797257495035,
+      "expiresAt": "2026-12-21T14:11:35.035Z",
+      "data": {
+        "category": "hostel",
+        "categoryLabel": "Hostels & Scholarships",
+        "focus": "",
+        "mode": "indexed-cusb",
+        "fetchedAt": "2026-12-14T14:11:35.035Z",
+        "cached": false,
+        "briefing": "Recent hostel and fellowship notices at CUSB include general hostel related notifications and prestigious fellowship achievements. Students are advised to review updated official circulars.",
+        "notices": [
+          {
+            "title": "Hostel Related Notifications",
+            "category": "Hostel",
+            "priority": "important",
+            "date": "2026-11-30",
+            "deadline": "",
+            "whoItAffects": "Hostel residents and applicants",
+            "summary": "Official hostel-related notifications have been released by the university for student reference. Residents and applicants should check the updated guidelines.",
+            "actionItems": [
+              "Check the official portal for hostel instructions",
+              "Contact the warden office for specific queries"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPeTduUEYxM1E5SzdyYUxtOHcteU9rT1RfUTByUGNlZnlOWVp4eHRVMGN1cHp4bXVlREJsX2ZhSEdNbDFwV2taRk8tbHNOWnRvLThNVkhRQzdjM0JfV3ZfMWVuSzVqUkpuR3g4OHRDb1BBZlNyYm5ldXM5UXJJU1IzV2FSeEhXTnFDQ2c?oc=5"
+          },
+          {
+            "title": "Four CUSB Alumnae bagged the prestigious Chief Minister’s Fellowship Scheme of Bihar",
+            "category": "General",
+            "priority": "info",
+            "date": "2026-05-07",
+            "deadline": "",
+            "whoItAffects": "University students and alumni",
+            "summary": "Four CUSB alumnae have successfully secured the prestigious Chief Minister's Fellowship Scheme of Bihar. This highlights academic excellence among university graduates.",
+            "actionItems": [
+              "Read the official felicitation notice"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMihwJBVV95cUxNT3ZKVmJCamNsYkRicGxDV1JBSEVqdElsUVRjZXNkT1ROWF95Ni1wejB3ZGZKSGo2cUxKQkl1QVBJcnF6eDhJOGg5ZW5lMDgtN004cEJsSjFqdnVscy1TNDJDU1hIQVVCQTZNT3VhUTBxOGdNYm9wT1luSUlWOEJuVDhBT1JCc3UwbFF4QlFiUGE5V1I2dURicWx2NUo2Y1c0aHg0Qk9NLWtDY3UwdjVUTHR0eUtodGduSzRfTzNkUTJ4Z1kyVjh2NXZpYkNrYXp2RnU2cHRsSGN2VTZ4SzJzZW1FRTE5Sm05Ni1TWXBuc0ZOSnBNR0Rhb0NmenBFNm42bjRVSG5UMA?oc=5"
+          },
+          {
+            "title": "CUSB Doctoral Scholar Dr. Sarthik Das receives ICSSR Post-Doctoral Fellowship",
+            "category": "General",
+            "priority": "info",
+            "date": "2026-03-15",
+            "deadline": "",
+            "whoItAffects": "Research scholars and doctoral students",
+            "summary": "Doctoral scholar Dr. Sarthik Das has been awarded the ICSSR Post-Doctoral Fellowship. The announcement recognizes advanced research achievements at CUSB.",
+            "actionItems": [
+              "Review fellowship guidelines for prospective applicants"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMi_AFBVV95cUxOeGhxLUhfb2QzLXlvYndoZ2hiSjY4YW1mV19YMUlWbDJ5dXpLMjloTkxDT3lFSGNqWWpRVUc1cXk4UTRJbzVGRUQ4VjE5a01LMlBqSGlmakEzcExmZUR2a09IVmJUZVlFaS10c0IwaVdPam1RS2NqaU9PT29FWU9jbERsVEI0SE9EUnd4bk5ZWmJROHA0WjAwZ2s4bTFId0VaTk8zTWR2WlViZU5KUEZvVkdTVy1ZbG9fMFBNVGFkZmhXRGRMdUhxNUZMV1BKM3VVYjBjN0dveTR0SUpqZTB4R0lBVTJHcm8zTnctbEpsT24xY19ta3RWajBCdmc?oc=5"
+          }
+        ],
+        "sources": [
+          {
+            "title": "National Seminar on Integration of AI in Physical education and Sports Sciences [08th Oct. -09th Oct. 2026]",
+            "url": "https://news.google.com/rss/articles/CBMioAJBVV95cUxNY1l2dS03cVd1YmtNSVVjNGxrOEVFc25yNVd0REFnT2lqbHR4Y3lGeWduMWQwbnI3OFN0MW1XclM0bVV4aDhXNHp0c1FIUHVDVzB6MS1WZkFNTl9Hbl9MVm8wSDFWQzhEVjVxYTZYSVpwZEFabHgtMWpOWHFCOG5Fdkw4b0pURHZUVU9xa19sX2hlZGJzSjczekN6a3hFOEszU2hBOXFFZlYtMDlhSXRoVjRRUVU5VXlkSUUzOUNORUxqWjRQZ3FtN3JiZ3Rnd0VabVI3MFhWNnpjR0ZnZVRqSXVTZ2swQlloX1FYdlBCcVdLZHVEbTVVOUI1YWlleFo2QUE1S2hQa3A4Ny1GYWV6OXExaDc0V2xycnpMWFVIUW4?oc=5"
+          },
+          {
+            "title": "National Sports Day Week Celebration at CUSB, August 25-29, 2026",
+            "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxOX2ZJZWxqYmhBbUo0UzRhOFo5NC1FaWhwUzJBeW0wdDNBV0ZrRFZaaFRrbEozb0tOSHVxbm4xU2FhNWVyWmlJcVh6aUxvWm81X0trV0FYTFhObmJmRmphdUU3MDNEZlZpUHl4Nno5WU0zLWdpZ3cxeUFrTUVuRXN3amVRanRVcW9nTm9FRm00Y2txMXF6cnRuZEFGQkp2QmoyQmxIZ2JXNXBxellwMnM5cUR5cHNoS0cxV0d5Y3E4VUdPU2FZVHhKLTd1TVJ1YnhveTBMbW5aRWJfUFlyNXNPWF9Pa2xRM3NRMmFJ?oc=5"
+          },
+          {
+            "title": "Blood Donation Camp organized by NSS Unit of CUSB, April 24, 2026",
+            "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxPZGdJdTJHLVhOZDZwaEFjbk1YeFRtVXVHX3BfdGJFM2FIQ1htLXMwbC1PM2lLR0VvUGlCeUtYN2NxSFhISi1icW5PS1pVRHRRdXZKZjBGSDVVSTJwX19LMDhMT2lacjl3ZDZIcnNTR25ucGZSeklxR05sZTQzTXFVWE5KYjduelVBdXJXalRpWklxcWdWLW9neElyYmtINnk3eU5lOW5fYzFjcUFpYmhSdVY4QmZwUFZkM0pCTG45MjVwd3NyS2IwdXpsWXhlODRIQzRrd3Q3LTVPNjVHaUE1ZkRBRDF4S0lIb08zMg?oc=5"
+          },
+          {
+            "title": "CUSB Agriculture students showcase Innovative Rural Marketing Strategies, April 16, 2026",
+            "url": "https://news.google.com/rss/articles/CBMiiwJBVV95cUxQbzZHMWFycjRvemt3NDliT3JUdnp2ckdiRjI3c2lCTnVhb3ZUbW9qRWdYaEVkMzFIQXBOXzhBVlhpOS1vUTM5QzFaanRhLWN5RDFqUUVZbVVwNGZISlZrX3U1aE1UY21TeFN2ZkRCZzdPV3I3dENEZk9YX2hxbjBEd0NZRDBRUWxJRDhfUDI0Q0hJYmIzRFZrMVo3VHBKOU5EelFQa1h4UnZlTF9MRVA1d2JGaFBLMHhveExjOF9ZZXQxd1BZRENNX0FYR0pOUXVpQmMwbU14RjNWMWktUFhSY3RjVFRKbm4xUWtaZDNxc2g0dDJuSXhZU210TkZGcmtGVXFnYkdLcVg1YjA?oc=5"
+          },
+          {
+            "title": "Three-Day National Conference on AI in Sports Science, Healthcare and Ethics, February 21-23, 2026",
+            "url": "https://news.google.com/rss/articles/CBMilgJBVV95cUxOR000VldTMzJmNTJTb2JiUGxCT203ZnZJWkVhX2FNYkRjeWN0aFRkMWMzRFFfUm5NNi15Skh6QjMtSGYzUXJraVZmSGY2UUxlOGlyOHZVM3JOYnFpcTFRaUc4cF9TUGRlUUpyVmlVX0ZVSXJpYUszVjJTRnVHVTRadVppQmhJdW1YSDg2eWp1MXlRbDJFWmtOU0N5aDdCX0ZyNGY2TTctOXFIUE01VEVpX3NDNUdJQndOS1B4RWM5cTFGWUhIT2V2dWZfT2QzazVyYUc3cHd1ODBrNm14Q2R0Q2duTjBYVVY0UUxCZkN3TTE3REVlcHg0RUVTUC1YdEd4bVBrWFBwbUVYeFkyVV9uVXFUVGVNdw?oc=5"
+          },
+          {
+            "title": "Fee Structure for PG 2026-27",
+            "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPVEFoNEpZa0pJNmNYa3pUUU1XYTh0UkhiQVZSdWM0RUhERldwRDRzcmdxdVNsUUxCWno4eFBUUF9FZmM2MkpmVGMzTHFJcnhuY1BZMEljdXlFYlRlTkNmS09ZTk1zcHpKTHk0Z0hsOXp1dkN6SjVHYld1MTZkU0l5ZFVwREJXMHRZbEs4T1ZPbl9JOUstRU55ZEVHZmpPRldSak1LdUpSZUh2cTIzTFQ5a2c4cmVLbU5JenhB?oc=5"
+          },
+          {
+            "title": "Hostel Related Notifications",
+            "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPeTduUEYxM1E5SzdyYUxtOHcteU9rT1RfUTByUGNlZnlOWVp4eHRVMGN1cHp4bXVlREJsX2ZhSEdNbDFwV2taRk8tbHNOWnRvLThNVkhRQzdjM0JfV3ZfMWVuSzVqUkpuR3g4OHRDb1BBZlNyYm5ldXM5UXJJU1IzV2FSeEhXTnFDQ2c?oc=5"
+          },
+          {
+            "title": "Sports Notice & Notification",
+            "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxORnBOZzhFWWxZUVB6dTlKWU1OVmxKdHgybVFfSU5lbzZRMS1GU0UyM1QzSjNFalRyRE8wdndUQy1ETy1yYUVtYWZrdWZUMG5VZlE3QUY0MEJsbkZQU2IwMGJpblJMZlNnVkZ1YktjN25OaHpHLWRxYjM1VmptWXNOSkw3NE4?oc=5"
+          },
+          {
+            "title": "Semester Examination 2026",
+            "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPT2lKZWxMeU1BMXFFdVoza1QzbGZDMlctc3NzcVBaZmVFM2JuZThHeTVaOWtpSXpNVC1fRW5YQ3JTUkZQUWR0UnRGVl84QXZzSGZ0Smhvak56TG05WGJnWHVGeGI1ZXJjbGNHWnJ1emFVcHpSeXl6RUJJRC11NkdvckxQcVZqUGpF?oc=5"
+          },
+          {
+            "title": "Join NSS ( Registration For 2026-27 )",
+            "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNT3Q4NzhEQ3c5cGdJU2owa3FNaU5kOU90NXI2QUJFZEZPQjRQZTV1X3QyM1J1aFVwLVp1cXAza1dlRWFQSXFoZVRqbkFLYXVLdlgzNnFDSjNjMUdCVEhkd3dKTS03eUZzZjIyWmxKVU9XMklVY2x5ZFdHR2lncVg3M1hBeEdCQXByaFdRR0Q1MUprMGpo?oc=5"
+          }
+        ]
+      }
+    },
+    "recruitment": {
+      "ts": 1797257503260,
+      "expiresAt": "2026-12-21T14:11:43.260Z",
+      "data": {
+        "category": "recruitment",
+        "categoryLabel": "Jobs & Tenders",
+        "focus": "",
+        "mode": "indexed-cusb",
+        "fetchedAt": "2026-12-14T14:11:43.260Z",
+        "cached": false,
+        "briefing": "Several recruitment opportunities for research positions and general notices are available for CUSB students. Please review the specific project fellowships and recruitment drives listed below.",
+        "notices": [
+          {
+            "title": "Advertisement for the post of Junior Research Fellow (01) under ANRF-funded Project CUSB-RP-130",
+            "category": "Recruitment",
+            "priority": "important",
+            "date": "2026-11-09",
+            "deadline": "",
+            "whoItAffects": "Department of Agriculture students and eligible research applicants",
+            "summary": "An opening for one Junior Research Fellow under an ANRF-funded project has been announced for the Department of Agriculture, sanctioned to Dr. Pranav Tripathi.",
+            "actionItems": [
+              "Check eligibility criteria for the JRF position",
+              "Submit application as per departmental guidelines"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMi_gJBVV95cUxQc1M3bGV2U1dZWUVkSnZMNTk3WEN1eXMtVUl0Si1Cc0FTci04R09Fd3lpUDBxWTNHclI0UXI4aVZCZXVPcXA0MS1YaHhVN2M0WlhjNVNGcVV1MGwyejNCWmZqWlkwdGFFVzljUF9uLWdwS1NiX0ZVa01YME5Ecy1sLS1neFZ5a1E5QU5IXzZwb0RHMUZFeWlKa2FhV0dLbjBnNFgtMjNkODQtNms2UkVib054eXUwME1fVGU4elBId0hCb3JQVzA0ckd0WWVnVWlRMFFxZUZ1ZDRXbmlXWm4zVVZFTlFLSXFJTW9WRXRRbVhXVk4zbUFQWksyWkxCRlFEajhCbzQxM0Z1dUxjOEZpSFJOWTAxdGhwT1R2b0pVWXlZVWE2SkFDNXRtN3d0V3ZKSlZ2ZzZWank2bEdMUy1pcVAzTE9jVURzR0tjTGpKaFc3Vkc3bnpMZGpiNTN1YnhJM1NzT1BzaDA4Q3FNOFlQQ3dLNkJLY3B5NXU5Nktn?oc=5"
+          },
+          {
+            "title": "ANNEXURE-II Documents required at the time of interview",
+            "category": "Recruitment",
+            "priority": "info",
+            "date": "2026-11-08",
+            "deadline": "",
+            "whoItAffects": "Candidates appearing for university interviews",
+            "summary": "Candidates attending interviews are required to bring five copies of a write-up on any topic or area of research along with other necessary documents.",
+            "actionItems": [
+              "Prepare five copies of the research write-up",
+              "Keep all required verification documents ready before the interview"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1LcWlXTzVGeXlpNVI4dmFRRGh1U3M0eEptWS15NGk1N3FGUFZTU2s2aU9ReWtSOGF0SU83ZzY4aGtVWHBqNUtqblhZdEdHbWNuSWVDd21LTi0tdUpybmx5U0hGWXVDdi05ZF8zMjFJYWlPM1E?oc=5"
+          },
+          {
+            "title": "Advertisement for the post of Research Associate-I, Project Associate -1 and Scientific Administrative Assistant",
+            "category": "Recruitment",
+            "priority": "important",
+            "date": "2026-09-02",
+            "deadline": "",
+            "whoItAffects": "Eligible science and research students",
+            "summary": "Prof. Asheesh Shanker has announced vacancies for Research Associate-I, Project Associate-I, and Scientific Administrative Assistant under a DBT-funded project.",
+            "actionItems": [
+              "Review qualifications for the respective project posts",
+              "Apply according to the instructions issued by the project investigator"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMizANBVV95cUxQcVhKUDl3QTU2ekU2Rmp5NTJVQ3ExQ21kVnlhd1dic0NLLUhEUW9GRjh5REI2bWxVRjc3V0x3SERhRU1MUDlfYWpHck5ycEZteXhXMEVfT2RjYUNqUG9WckxsZUJOUFZuODhNX1BBN042OWU4bm5oZy1tNlZ4YWFyb1JyX3RPTENvdmJzTklqUHhoem1QX0VoUXNxaTFDQ2tUN3BqWkdSNnktUDU5RUQtLVNUNXJWM1NNNG9iUlFIZWx4dnU2RnUwbEtaMlByTVRKSk1sVVg1NjZuYzQ2T1RMYWdybnkzYkpIcjgwNzhZS0s5d3RpNlZWQmRuMUJsNnk1cHVrOUdQXzQyRm1PWS14aEpDanpTZHp3cnlvbzFKQ2pfN1JEMjdwTFZwOWZCNndVemdRbzl6VFhKT3lORkd0d2hSdFB6XzZSNFBKRVRDY050YmxaMEpJTkZ0ZjAydnpNZnlyU1g1WDJtTUhzYThYbzI2M1doLVVwb2tjQ0dMZVhUbTR1a2Rnb21yUG5tSEczU1ZScmN5b09SQ1hGd1N5dGxSeVNrc2FMMTZvLW9ELTViQVlPbG85Q2pkWVNhX3Rzc0c4YVQ1VzFDdjZV?oc=5"
+          },
+          {
+            "title": "Advertisement for the post of Project Associate under ANRF-funded Project CUSB-RP-127",
+            "category": "Recruitment",
+            "priority": "info",
+            "date": "2026-07-22",
+            "deadline": "",
+            "whoItAffects": "Department of Geology students and research aspirants",
+            "summary": "One post for a Project Associate has been advertised under an ANRF-funded project in the Department of Geology, sanctioned to Dr. Milan Kumar Sharma.",
+            "actionItems": [
+              "Check eligibility requirements for the Geology project post",
+              "Submit your application to the department"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMigwNBVV95cUxQRlh2QTl4d3lJbVRaZzBVZ2pBR3h4MFdPVWExX25mdHRTTmhpZ3pNd0JYUWpkY3lLVXlmX0wtVjFWUDRncDRkZENNTDF0d0tSWW14ci1IUXpmcEZ4TGxocWxXb1RBZktOeVc5dF9GUkRjNzZJOWkxUzQ0QkhrcWJzY2ZkX2hld2c3alBuWG5GUUhZMGVCd3MtRGQ4azdmd01UdEhIbUlBTldjUmxka0Zud3U2ZmxOajJ5T3lvTW9ab3VIaG1NSE9VeXlyVDVTMDA4NEROc0hLRmxyYkxxRDc0UTVJblljUFdVc19oRjNsSWowSDJReS1SR3hnekVEcWs3LWpCY1h6QUVFWjhDbFhzemZqWjlTNHVxOGMwSXZCTS1WckNNV184c0drYmxwN2dpVktSOWtKdjE1R21fMHpSM2ZQRk5ZeENyTXVwZ3hUOFZCYkNsS2lSdWRuRzV2VEl6Z2JjdzcxZE81dkxaa0F0cVNXLVI5eFUxb1hMQUN3OFRWV28?oc=5"
+          },
+          {
+            "title": "Project Fellow (Junior)-II under UGC-DAE-CSR-funded Project CUSB-RP-124",
+            "category": "Recruitment",
+            "priority": "info",
+            "date": "2026-05-20",
+            "deadline": "",
+            "whoItAffects": "Eligible science research scholars",
+            "summary": "An opening for one Project Fellow (Junior)-II has been announced under a UGC-DAE-CSR-funded research project.",
+            "actionItems": [
+              "Verify eligibility criteria for the fellowship",
+              "Apply through the proper channel"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMi2gJBVV95cUxQaFpTN1dZTEhNTkFKdDVNOXAwYWNPNnJKTENHaHptM1pBcEpGQnh3c0dRUGVhaHlwbTg4amQ1Nkh3UEVaSFhXb3NTdDVsdHlfWXR2ak90eW9fTW5XamlOYTZWY2FqRVlfN0VxaTI5QnhITEt5N284aUtFc1h1elNJMHVyTUNQZFBTMEFUVWZmRFFacnR4NENWRDhxbVcxa285N0YtNGw5UEQ4MTRFNkZ1NW84VFhoZFcyekRldnFFQ3dNVXd2LVB4SnZUWHB5WnhDMGg0b1lpV2w4Wml5MlhLWXozNkFqSGxVb085SkJlLUFjZUFFcHl2d042TU5ydkZHRDNjOG1VVThKS3hIQlFCWDdreVZ2anNXZzQ0R3Byc0hWZ1ZzNGN4X2xHZDV3aUltZmc0SHlUMTNCSWx6eldZdGVBa1JWX0VDbXI1STZHRnB5Vk80emdOQ29R?oc=5"
+          }
+        ],
+        "sources": [
+          {
+            "title": "Tender for the supply and installation of LAB EQUIPMENT at Department of Environmental Sciences CUSB (Gaya Ji) (CUSB/EVS/FIST/T/01/2026-27) [ Last Date: 17/12/2026 ]",
+            "url": "https://news.google.com/rss/articles/CBMi1wJBVV95cUxQbmlHZzNGd3R2VE9KVU9HMkJ1RUYtWGdqcDd3cXZ0TWVfWGRaS0lSNE1Va2c0YlhETjJXM0lTaEhKemZ6YjNjZUh4ajN2Y3paMUlON191NTVJOXFrbXR4RFdfS3BqSFNHb1l5SWxDb2tSZkRkY05kZ3B0MWM2ellHeHpwNUhfd3ctbkd1amVqUm1OaFIxLUlsV1gzTVBnWUh4VGpKLXI1aXJiUHZHemlIVkRQYjRwY3p2aHFLSDJXM0d6MVVIeGswamU2R1FoNUN1aDhhQkotVVFOUkdITzNSekdIMVo2QlZtcGhUN3k4QUFxMWJUb2RCNlRMSjNjQXlJTHJHYnI5SWVFdVhyMTB3cm1oWS1QVk0zemZWU2Y5U0lqSm5zVlRnRG1SeEZyZFdtNW1BN01XWGtVcDJUejdpcHNPRVpzRGpGcXBtQzloNWlJbjM1VkFB?oc=5"
+          },
+          {
+            "title": "Tender Bid document for supply and installation of Circularly Polarized Luminescence (CPL) Spectrometer and Circular Dichroism (CD) Spectrophotometer at Department of Chemistry, CUSB (CUSB/CHE/FIST/T/01/2026-27) [Last Da",
+            "url": "https://news.google.com/rss/articles/CBMixANBVV95cUxPU1FuWUhIRUdLbE5hM1NDNGp5UGRnYUNGX0JuUDVVSW5lVFlsaF9HTEV5M010WDg0UndiVFNZOHdvdEo5ZF9SRU16NnZwVTZYakxPVXMtbWx2Y3RhUEswMUNfQlVTX2xBejEybzVDSjNJZ0xOcHhCUFJ1aHBMbzRiSXNUb0c5WDVBMjA5eS1lZzd4OTFQZ29WYWp5S1h2bVVyMXFzNnVxVjgzSExhWXcySUk3aHE2Zy1NZk1BMTVoYXZWLThEZlFtTkZNbURjbmhyNVFjTUhaakxTcllnUjdQVmszM0xkMUFGNFNWdXpGQXlYLWlfU0E2MlFfOFg5T2l0azhFT0doOGN3aDlNdGlQQy1MOXgwQkRxZmtZTmNfTVRLelVIMGV0LVFhVEJNbXhUd2lkaG5KdEZScGpyek90M3dwR3FtY3Z4emdWU0t1TlJkRV9qWHdaWjlmSC1PdVRGbm5mdW9TRENQR1BMbmZEd2MtVlJRSi1UcXJOR1Z0aGczeTZLOGw1LVFHT1RRckFRTEdVM0F1bmg2b201OE5wMmdmanRwb0NzLS1id2lsbDg5aGIxVzdQX3U0UUhMVUcta2JFTw?oc=5"
+          },
+          {
+            "title": "Tender : “Repairing and painting of peripheral boundary wall of the University Campus” in CUSB (CUSB/PSD/EE/T/33/2025-26) [ Last Date: 11/02/2026 ]",
+            "url": "https://news.google.com/rss/articles/CBMizAJBVV95cUxQVDN4elZVZWRISXlmNlRlQmI5bmRDRTdmYk9SaXpPOFlHQXg2MmIwUVhYdVIzb0FhaWRvV3Y5blRWa09ycm1rZF94YUh3YU05a29QdFJFdmF5cTFMcFBiN3VpNEd4VFEzdjFaUzlrMEx6WWtqSTlmZHJhamFlTFh4SU1GZC0yVlRHOGtVSm5vTjA2UXY5M29XUkVxVEh6REZYbVllQzZ2Uzk3UHJQRTFoTS1MbWgyWXdsSC16Z0IyUEp2QlBsWkllYXFYU0xMUHJZLU9MMFVaMUt6V0sxV3hXY0VHUEtCLWQ2aFBqa24xbjZ0S0N0MlpQN1JtMTZ6SEY4QWdjNDAxenA0akRmeGN1WTQtRURfT2VKTDBZSG5GSkpxQkE0WG9EQk1aNGVram84RndOOGZZN2RjLWJiaGpobHBlb05fMXR5ZGZHZA?oc=5"
+          },
+          {
+            "title": "RECRUITMENT OF TEACHING AND NON-TEACHING-2026",
+            "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxPMVZwQXV4Qk9TaVdFdFJuTXZ5QnRWVjhvY21ZQWdfajlET0U3Tmh0TjFERlNoVUlFQUg4ejh4LTA2MjAwczM1QWxxUzdpNVFhZGJvXzRyZF9lRVdPNHkwa2tvVzR3clFUZ04zU0pxUTJ1Yy1fWndXZVhwZFJDWUExS0xGOHhTdl9GMXZ5a2tLaXplLVNOU0MxUUtrdklQYVRoU3lBZ3UzVWlXZ3JHSlFyUDFrS0JFWnFuenQ4aXd3eUhDa3NzU21fd3RTWQ?oc=5"
+          },
+          {
+            "title": "Tenders.",
+            "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNSjRpM3I2bWw0Ul85VmFPSGw2LWZ0N2JzckoxT3Vod1JTNXdJMTFESHI3Q0JybzNZWk1VRDRrTWh4cTIyMG5rR1IzZ1JrZ2FXWUhjaTJyWjdxTzBGekI4am5BQllOSkR5SlE1M0dfRUtHRWUxNTFtbVpLZjQtNG05aWd6RjFRUmQ0RFE?oc=5"
+          },
+          {
+            "title": "Advertisement for the post of Junior Research Fellow (01) under ANRF-funded Project CUSB-RP-130 sanctioned to Dr. Pranav Tripathi, Assistant Professor, Department of Agriculture",
+            "url": "https://news.google.com/rss/articles/CBMi_gJBVV95cUxQc1M3bGV2U1dZWUVkSnZMNTk3WEN1eXMtVUl0Si1Cc0FTci04R09Fd3lpUDBxWTNHclI0UXI4aVZCZXVPcXA0MS1YaHhVN2M0WlhjNVNGcVV1MGwyejNCWmZqWlkwdGFFVzljUF9uLWdwS1NiX0ZVa01YME5Ecy1sLS1neFZ5a1E5QU5IXzZwb0RHMUZFeWlKa2FhV0dLbjBnNFgtMjNkODQtNms2UkVib054eXUwME1fVGU4elBId0hCb3JQVzA0ckd0WWVnVWlRMFFxZUZ1ZDRXbmlXWm4zVVZFTlFLSXFJTW9WRXRRbVhXVk4zbUFQWksyWkxCRlFEajhCbzQxM0Z1dUxjOEZpSFJOWTAxdGhwT1R2b0pVWXlZVWE2SkFDNXRtN3d0V3ZKSlZ2ZzZWank2bEdMUy1pcVAzTE9jVURzR0tjTGpKaFc3Vkc3bnpMZGpiNTN1YnhJM1NzT1BzaDA4Q3FNOFlQQ3dLNkJLY3B5NXU5Nktn?oc=5"
+          },
+          {
+            "title": "ANNEXURE-II Documents required at the time of interview 1. Bring Five Copies (05) of a write up on any topic/area of research of",
+            "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1LcWlXTzVGeXlpNVI4dmFRRGh1U3M0eEptWS15NGk1N3FGUFZTU2s2aU9ReWtSOGF0SU83ZzY4aGtVWHBqNUtqblhZdEdHbWNuSWVDd21LTi0tdUpybmx5U0hGWXVDdi05ZF8zMjFJYWlPM1E?oc=5"
+          },
+          {
+            "title": "RECRUITMENT OF TEACHING AND NON-TEACHING",
+            "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNakJQQnhlcUdGLUZwTXE2dWx0dU9GNkhxeVBndEFjT0VEV3hpVFFDNU1kUUlQekFnVUNISG5xbHFsTEV3YU10dFFfSGVSN3llSWpPU19wZDJUWnBMMjJOSHpYeDZCdkpwZmZJNTU2Y0NKbnJtVG1Tdk1iSFN3S1JIY2VfTGdaVUU4bWd6N3lrYVBua3ZpNFhOeDFSMDZkal9NdURmNlk1SjFTZnRuQTF4cnpGRVgzenZCWVp5WU1nQVZEMHRET1hYTDRncGljQQ?oc=5"
+          },
+          {
+            "title": "Semester Examination 2026",
+            "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPT2lKZWxMeU1BMXFFdVoza1QzbGZDMlctc3NzcVBaZmVFM2JuZThHeTVaOWtpSXpNVC1fRW5YQ3JTUkZQUWR0UnRGVl84QXZzSGZ0Smhvak56TG05WGJnWHVGeGI1ZXJjbGNHWnJ1emFVcHpSeXl6RUJJRC11NkdvckxQcVZqUGpF?oc=5"
+          },
+          {
+            "title": "Admission Process [Ph.D.-2026]",
+            "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNeS1FSU44bFE4d1MzOWtnTVFoYkd6WVZlU25HclJTZUJrUDJORWxFdTlTNXg4dFAxZE1nbHlfRndfYWQ5RU5OMjl6dGIyMDcwRHNUbXQzc2lDMnY2ampiWEdiX1dodW8zdm1lQ0FUUFRuWWMwLS1odlotRkZzMkdrUHhaUTE4ZnBJMDVNalJYZUVxWGQ1WWhOTEoydmRfMVFXODdyWVFjTWRYVEpvbmtqbTFSQmVndk1kc1Rr?oc=5"
+          }
+        ]
+      }
+    },
+    "all": {
+      "ts": 1797257536726,
+      "expiresAt": "2026-12-21T14:12:16.726Z",
+      "data": {
+        "category": "all",
+        "categoryLabel": "All Important",
+        "focus": "",
+        "mode": "indexed-cusb",
+        "fetchedAt": "2026-12-14T14:12:16.726Z",
+        "cached": false,
+        "briefing": "Recent updates from Central University of South Bihar include important notifications regarding semester examinations, hostel accommodations, and admission processes for UG, PG, and ITEP programs. Students are advised to review the latest schedules and guidelines issued for the 2026 academic session.",
+        "notices": [
+          {
+            "title": "Semester Examination 2026",
+            "category": "Exams",
+            "priority": "urgent",
+            "date": "2026-11-30",
+            "deadline": "",
+            "whoItAffects": "All enrolled regular students",
+            "summary": "The university has released official notices regarding the upcoming Semester Examination for 2026. Students should check their respective departments for detailed schedules and examination guidelines.",
+            "actionItems": [
+              "Check the official department notice board for exam schedules",
+              "Ensure all semester fee dues are cleared"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPT2lKZWxMeU1BMXFFdVoza1QzbGZDMlctc3NzcVBaZmVFM2JuZThHeTVaOWtpSXpNVC1fRW5YQ3JTUkZQUWR0UnRGVl84QXZzSGZ0Smhvak56TG05WGJnWHVGeGI1ZXJjbGNHWnJ1emFVcHpSeXl6RUJJRC11NkdvckxQcVZqUGpF?oc=5"
+          },
+          {
+            "title": "Hostel Related Notifications",
+            "category": "Hostel",
+            "priority": "important",
+            "date": "2026-11-30",
+            "deadline": "",
+            "whoItAffects": "Hostel residents and applicants",
+            "summary": "New notifications regarding hostel allotments and related guidelines have been issued for students. Residents and applicants must adhere to the updated protocols.",
+            "actionItems": [
+              "Read the newly issued hostel guidelines",
+              "Contact the hostel warden office for room allotment status"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPeTduUEYxM1E5SzdyYUxtOHcteU9rT1RfUTByUGNlZnlOWVp4eHRVMGN1cHp4bXVlREJsX2ZhSEdNbDFwV2taRk8tbHNOWnRvLThNVkhRQzdjM0JfV3ZfMWVuSzVqUkpuR3g4OHRDb1BBZlNyYm5ldXM5UXJJU1IzV2FSeEhXTnFDQ2c?oc=5"
+          },
+          {
+            "title": "Admission Process (UG/ PG/ ITEP: 2026-27)",
+            "category": "Admissions",
+            "priority": "info",
+            "date": "2026-11-30",
+            "deadline": "",
+            "whoItAffects": "Incoming UG, PG, and ITEP applicants",
+            "summary": "Details regarding the overall admission process for Under Graduate, Post Graduate, and ITEP courses for the academic year 2026-27 are now available. Applicants can verify their documents and counseling steps accordingly.",
+            "actionItems": [
+              "Review admission requirements and counseling schedules",
+              "Keep required certificates and documents ready for verification"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPSmNCZkpDTkFsRi1ndVlPR0dSZWk2ZF9mQ1M2TlV6OGhUZkE1TVhERFJWU0hkb3UtS1JuOVhVV0V1Tkx3bmVLczNTam9rcGJBRzU2V0tHUE9KclJxeGctY2dTTGxzMEV5bWp1V253bmVzZTd1YkM3RFhIX0I2WjJjU09tQ3pSV3AtbVpZ?oc=5"
+          },
+          {
+            "title": "Notice 4th Cut-off UG 2026",
+            "category": "Admissions",
+            "priority": "important",
+            "date": "2026-11-08",
+            "deadline": "",
+            "whoItAffects": "UG program applicants",
+            "summary": "The fourth cut-off list for Undergraduate admissions for the 2026 academic session has been officially released. Qualified candidates can proceed with their admission formalities as per the specified instructions.",
+            "actionItems": [
+              "Check the 4th cut-off percentage for your desired program",
+              "Complete admission fee payment before the stipulated timeframe"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1KUGY4UXEwMWdRMUdvYzRHWGFnRE1XLWVZNTBSUkJENmc5UzY0TFgyMms5WS1BMFBOQUJHSHNXOWpYUUcxZV9rLXYzdTEwNURweDRlV3lKaW1KUGNSdFlKU3V0ejk4RDhi?oc=5"
+          },
+          {
+            "title": "Sports Notice & Notification",
+            "category": "General",
+            "priority": "info",
+            "date": "2026-11-08",
+            "deadline": "",
+            "whoItAffects": "All students interested in sports activities",
+            "summary": "A sports notification has been published detailing upcoming athletic events and participation guidelines for university students. Interested participants can coordinate with the sports department.",
+            "actionItems": [
+              "Read the sports event guidelines",
+              "Register with the campus sports coordinator if participating"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMihAFBVV95cUxORnBOZzhFWWxZUVB6dTlKWU1OVmxKdHgybVFfSU5lbzZRMS1GU0UyM1QzSjNFalRyRE8wdndUQy1ETy1yYUVtYWZrdWZUMG5VZlE3QUY0MEJsbkZQU2IwMGJpblJMZlNnVkZ1YktjN25OaHpHLWRxYjM1VmptWXNOSkw3NE4?oc=5"
+          }
+        ],
+        "sources": [
+          {
+            "title": "Semester Examination 2026",
+            "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPT2lKZWxMeU1BMXFFdVoza1QzbGZDMlctc3NzcVBaZmVFM2JuZThHeTVaOWtpSXpNVC1fRW5YQ3JTUkZQUWR0UnRGVl84QXZzSGZ0Smhvak56TG05WGJnWHVGeGI1ZXJjbGNHWnJ1emFVcHpSeXl6RUJJRC11NkdvckxQcVZqUGpF?oc=5"
+          },
+          {
+            "title": "Admission Process (UG/ PG/ ITEP: 2026-27)",
+            "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPSmNCZkpDTkFsRi1ndVlPR0dSZWk2ZF9mQ1M2TlV6OGhUZkE1TVhERFJWU0hkb3UtS1JuOVhVV0V1Tkx3bmVLczNTam9rcGJBRzU2V0tHUE9KclJxeGctY2dTTGxzMEV5bWp1V253bmVzZTd1YkM3RFhIX0I2WjJjU09tQ3pSV3AtbVpZ?oc=5"
+          },
+          {
+            "title": "Notice 4th Cut-off UG 2026.docx",
+            "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1KUGY4UXEwMWdRMUdvYzRHWGFnRE1XLWVZNTBSUkJENmc5UzY0TFgyMms5WS1BMFBOQUJHSHNXOWpYUUcxZV9rLXYzdTEwNURweDRlV3lKaW1KUGNSdFlKU3V0ejk4RDhi?oc=5"
+          },
+          {
+            "title": "Notice 4TH Cut-off NCET ITEP 2026.docx",
+            "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1KWmVTWmxPYzNDRDc4b0ctbWFOalRMb1dRekhsaHFIUFFKMjgtckV1cVlock9MdU5CbWNSMWotRmpGd3pYY1J5R2h2cW1xZFp5MElMVG13aGk1NUN3WjF2TVN4WlM5UXJIUFh1N3VSNU1YdFk?oc=5"
+          },
+          {
+            "title": "Notice 6th Cut-off UG 2026.docx",
+            "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9wNUlyQTdXblFYTUlNMUFXNmhNZW5qdUZzQzB5cTRCRkVCTXdjalVWMkRCNkQ5Y0g2ZW1WMG1FcTlJSHBYdGc2Z3VmUjVQVE81Q2Ytd3FucXJVaUpXVXhUSUVOTmF6WU5TLTVOYU43cUVxTnJialBmQmdsdw?oc=5"
+          },
+          {
+            "title": "Admission Notification (2025-2026)",
+            "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOSFREcWd1X3ZwUm04M2VDbXY1MG8weExzU3YtVlJ0N0tYeGRZeWdjV2J6NGRkcFNrRGlpcENkdkU4ZGhvWEtyeGFyU3NfUmQ1ZFY1RzFqNEF0MklfaEgyMEN2dFpsZUlCM3FqQUVMX1pKU1Y1WlJyb0RydGV2VnhqbnhVcC1zUVh2N3hKY2Y5R3hDckhWbHJmMThiMU5hVUFEcFFscEYzcThXMUJNbnhyRTZSNDF6UkVRNV9SWnRFbTM?oc=5"
+          },
+          {
+            "title": "NCET-2026, for Admission to 4 Year Integrated Teacher Education Programme (ITEP) Information Bulletin",
+            "url": "https://news.google.com/rss/articles/CBMimAJBVV95cUxPeHdvekt2R1dXNUVYazVZckxSamNoOGZFUi02M3N6YmhYUDhTWWJvanJVUDR4dTZnWXR0SUtaWGl3X3dvd1NCWkRxalhCMWViNEtCdGQwOXp5SXp0aHEwNHBaVUw3ZXBZRFp0aGgxLVpQbzI5VUxrQnNuaHhSNHJtS19vd1hZU1Y4aHlTXzRNdmtzNm1xN2t6MkVyeENxVjkyNXhBZ2lqdUVnVEEtOWNCTXZNVU5nd1l1N2dPMVJZZERWVHg3Wmd5NEFKRnFFeHdHQmdDM29IWVZxWURDYk5saXdvcDU2VzhId0x5dGI1VzhIcHZYQS1tYkZ0allzbTNTOXBCbFJwaWV1b1dCUldsODdKOVZWcG1D?oc=5"
+          },
+          {
+            "title": "CUET PG Notification-2026",
+            "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQQmZoOGZXNmlhQ0kzREd5dnQ1dkdhaTk5QTh6cnduSU5QZlpFaGFTNmFmZUZjeWkwTG5pX3k5RURCRUJZSWxkdGZqTzQ1RDFoMklnNV9UMDllUGZiTko2MTBtclZybTlXdFhXNVlOT1VIN2p2Y2F5TnNNLVNsVTM4SlBsZ0ZoRm5vazBzOWZBOHhtUk1XU20zd1lsRGI0MDlkdm82bGxDQ2dLbnhxQnpDMTlBdXI5OWs?oc=5"
+          },
+          {
+            "title": "CUSB Admission Bulletin-2026 (UG)",
+            "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNc0xBaEhTN1QyeVB3YTk2Z19OX2tDRGNPOE0wRU42a20wa1pRa2lhM1Z4U2hkMjZobTJpTUg5UXI4Vy10ZktPbE1MUGR1eEkzWjFXZ1J0TUV6dlRSeW5QcnMwTEhUVW9OdWt2bGltNTU4cXUtaHFRT3dQZzJxc2ZRRWlfdWkxX0ZCUXBsMEZXakJhdDViNkZqenFwZW1NTjAtVEVEUHVIU2NISngwZC0xUE83QXljTFNhOFloOHFsaXM?oc=5"
+          },
+          {
+            "title": "Admission Process (PG: 2026-27)",
+            "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOZmxBZU16X1hlTnBaUlZpTUsxWlFiZVNFY3VEVEdZS0NHeWFZX1pDS1N3c25yNGVnNm1LVU9ESmk4Mklnazl2NEpBNUp3cFRqZlExV1BwWHNSdW9RbnBVNFVyRDhtbTh3SUN1MFJkdWdYNHdUTE1mN05VQkRXSmZsaHNYSGhCRnBMNklSRjBNNUE3Ml80UHFWclAtM0h3ODNKWExYd1N3Z1ZFQmVzZTRFWUtsU2Yya1J5VnByUk40WTZEdw?oc=5"
+          }
+        ]
+      }
+    },
+    "admissions": {
+      "ts": 1797257562375,
+      "expiresAt": "2026-12-21T14:12:42.375Z",
+      "data": {
+        "category": "admissions",
+        "categoryLabel": "Admissions & CUET",
+        "focus": "",
+        "mode": "indexed-cusb",
+        "fetchedAt": "2026-12-14T14:12:42.375Z",
+        "cached": false,
+        "briefing": "Recent updates from Central University of South Bihar outline the admission processes and cut-off lists for UG, PG, Ph.D., and ITEP programmes for the academic session 2026-27. Students should review the specific cut-off notifications and admission guidelines carefully.",
+        "notices": [
+          {
+            "title": "Admission Process (UG/ PG/ ITEP: 2026-27)",
+            "category": "Admissions",
+            "priority": "urgent",
+            "date": "2026-11-30",
+            "deadline": "",
+            "whoItAffects": "Prospective UG, PG, and ITEP students",
+            "summary": "The official admission process for Undergraduate, Postgraduate, and ITEP programmes for the 2026-27 session has been detailed. Applicants should check the portal for further counselling and seat allocation procedures.",
+            "actionItems": [
+              "Check the official admission portal for process guidelines.",
+              "Keep required documents ready for verification."
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPSmNCZkpDTkFsRi1ndVlPR0dSZWk2ZF9mQ1M2TlV6OGhUZkE1TVhERFJWU0hkb3UtS1JuOVhVV0V1Tkx3bmVLczNTam9rcGJBRzU2V0tHUE9KclJxeGctY2dTTGxzMEV5bWp1V253bmVzZTd1YkM3RFhIX0I2WjJjU09tQ3pSV3AtbVpZ?oc=5"
+          },
+          {
+            "title": "Admission Process [Ph.D.-2026]",
+            "category": "Admissions",
+            "priority": "important",
+            "date": "2026-11-13",
+            "deadline": "",
+            "whoItAffects": "Ph.D. applicants",
+            "summary": "Official guidelines and procedures regarding the Ph.D. admission process for the 2026 session have been released. Eligible candidates must follow the specified instructions for enrollment.",
+            "actionItems": [
+              "Review Ph.D. admission instructions on the CUSB website.",
+              "Complete subsequent registration steps if shortlisted."
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNeS1FSU44bFE4d1MzOWtnTVFoYkd6WVZlU25HclJTZUJrUDJORWxFdTlTNXg4dFAxZE1nbHlfRndfYWQ5RU5OMjl6dGIyMDcwRHNUbXQzc2lDMnY2ampiWEdiX1dodW8zdm1lQ0FUUFRuWWMwLS1odlotRkZzMkdrUHhaUTE4ZnBJMDVNalJYZUVxWGQ1WWhOTEoydmRfMVFXODdyWVFjTWRYVEpvbmtqbTFSQmVndk1kc1Rr?oc=5"
+          },
+          {
+            "title": "Notice 4th Cut-off UG 2026.docx",
+            "category": "Admissions",
+            "priority": "important",
+            "date": "2026-11-08",
+            "deadline": "",
+            "whoItAffects": "UG applicants",
+            "summary": "The 4th cut-off list for Undergraduate admissions for the 2026-27 academic year has been published. Candidates meeting the criteria can proceed with the admission formalities.",
+            "actionItems": [
+              "Verify your score against the 4th UG cut-off list.",
+              "Proceed with fee submission if eligible."
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1KUGY4UXEwMWdRMUdvYzRHWGFnRE1XLWVZNTBSUkJENmc5UzY0TFgyMms5WS1BMFBOQUJHSHNXOWpYUUcxZV9rLXYzdTEwNURweDRlV3lKaW1KUGNSdFlKU3V0ejk4RDhi?oc=5"
+          },
+          {
+            "title": "Notice 4TH Cut-off NCET ITEP 2026.docx",
+            "category": "Admissions",
+            "priority": "info",
+            "date": "2026-10-12",
+            "deadline": "",
+            "whoItAffects": "ITEP applicants",
+            "summary": "The 4th cut-off list for the NCET ITEP programme for the year 2026 has been issued. Interested and eligible candidates should check their admission status.",
+            "actionItems": [
+              "Check the NCET ITEP 4th cut-off document.",
+              "Complete admission formalities if selected."
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1KWmVTWmxPYzNDRDc4b0ctbWFOalRMb1dRekhsaHFIUFFKMjgtckV1cVlock9MdU5CbWNSMWotRmpGd3pYY1J5R2h2cW1xZFp5MElMVG13aGk1NUN3WjF2TVN4WlM5UXJIUFh1N3VSNU1YdFk?oc=5"
+          },
+          {
+            "title": "Spot Round Admission PG 2026-27.xlsx",
+            "category": "Admissions",
+            "priority": "urgent",
+            "date": "2026-10-11",
+            "deadline": "",
+            "whoItAffects": "PG applicants seeking spot admission",
+            "summary": "Details regarding the Spot Round Admission for Postgraduate programmes for the 2026-27 session have been released in a spreadsheet format. Eligible candidates should check seat availability and follow instructions.",
+            "actionItems": [
+              "Download the spot round admission list.",
+              "Report for spot round counselling if eligible."
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNYU8tRGcxZXN6aXRsUlpWYWsxTWNWZFpXQnVHbTVIV1ZaSTQwUEsyTjE0V2g4N01HQkU3Q2I3YlM4SXhyQXdXbHVaSTBuSER1Q1pJYUxKcWdMOXg5V0lId2hQc19zcGNtNGMyNDFoZjYzUzNwZmQtZkZ2cThSWkM5bDR3?oc=5"
+          },
+          {
+            "title": "Final Merit List for SWQ.xlsx",
+            "category": "Admissions",
+            "priority": "info",
+            "date": "2026-11-09",
+            "deadline": "",
+            "whoItAffects": "Applicants under SWQ category",
+            "summary": "The final merit list for Supernumerary / Special Weightage Quota (SWQ) admissions has been published. Candidates falling under this category should review the official list.",
+            "actionItems": [
+              "Check the SWQ final merit list.",
+              "Follow further instructions for quota-based admission."
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE1pbVVsUm43aVRBdmc1OWc4WlVCZHBCVk1xZk5VS3E1alVrRkxaY0J0cVFzN0hDR2g4cWprR3Y4Mk53TmpkYmI3Mnk2MkhBRl8yZFFfX2o5aEFtaDRGZnBHUTJHWEY5N3RrY0NMTTRYYnZyZw?oc=5"
+          }
+        ],
+        "sources": [
+          {
+            "title": "Admission Process (UG/ PG/ ITEP: 2026-27)",
+            "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPSmNCZkpDTkFsRi1ndVlPR0dSZWk2ZF9mQ1M2TlV6OGhUZkE1TVhERFJWU0hkb3UtS1JuOVhVV0V1Tkx3bmVLczNTam9rcGJBRzU2V0tHUE9KclJxeGctY2dTTGxzMEV5bWp1V253bmVzZTd1YkM3RFhIX0I2WjJjU09tQ3pSV3AtbVpZ?oc=5"
+          },
+          {
+            "title": "Admission Process [Ph.D.-2026]",
+            "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNeS1FSU44bFE4d1MzOWtnTVFoYkd6WVZlU25HclJTZUJrUDJORWxFdTlTNXg4dFAxZE1nbHlfRndfYWQ5RU5OMjl6dGIyMDcwRHNUbXQzc2lDMnY2ampiWEdiX1dodW8zdm1lQ0FUUFRuWWMwLS1odlotRkZzMkdrUHhaUTE4ZnBJMDVNalJYZUVxWGQ1WWhOTEoydmRfMVFXODdyWVFjTWRYVEpvbmtqbTFSQmVndk1kc1Rr?oc=5"
+          },
+          {
+            "title": "Notice 4th Cut-off UG 2026.docx",
+            "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1KUGY4UXEwMWdRMUdvYzRHWGFnRE1XLWVZNTBSUkJENmc5UzY0TFgyMms5WS1BMFBOQUJHSHNXOWpYUUcxZV9rLXYzdTEwNURweDRlV3lKaW1KUGNSdFlKU3V0ejk4RDhi?oc=5"
+          },
+          {
+            "title": "Notice 4TH Cut-off NCET ITEP 2026.docx",
+            "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1KWmVTWmxPYzNDRDc4b0ctbWFOalRMb1dRekhsaHFIUFFKMjgtckV1cVlock9MdU5CbWNSMWotRmpGd3pYY1J5R2h2cW1xZFp5MElMVG13aGk1NUN3WjF2TVN4WlM5UXJIUFh1N3VSNU1YdFk?oc=5"
+          },
+          {
+            "title": "Spot Round Admission PG 2026-27.xlsx",
+            "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNYU8tRGcxZXN6aXRsUlpWYWsxTWNWZFpXQnVHbTVIV1ZaSTQwUEsyTjE0V2g4N01HQkU3Q2I3YlM4SXhyQXdXbHVaSTBuSER1Q1pJYUxKcWdMOXg5V0lId2hQc19zcGNtNGMyNDFoZjYzUzNwZmQtZkZ2cThSWkM5bDR3?oc=5"
+          },
+          {
+            "title": "Notice 6th Cut-off UG 2026.docx",
+            "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9wNUlyQTdXblFYTUlNMUFXNmhNZW5qdUZzQzB5cTRCRkVCTXdjalVWMkRCNkQ5Y0g2ZW1WMG1FcTlJSHBYdGc2Z3VmUjVQVE81Q2Ytd3FucXJVaUpXVXhUSUVOTmF6WU5TLTVOYU43cUVxTnJialBmQmdsdw?oc=5"
+          },
+          {
+            "title": "Notice 1st Cut-off NCET ITEP 2026.docx",
+            "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBicjhtNHJLcUFlOGtxdEhrbS1EQ1V3UWNJV0dZay1Fakx6ekcwbFBXenhvNEZXd3JnZ20zdE51UHdVQk5UXzZPSUdtaG12blNxVEN3LWtWandxZG9YVmhlRXg3VFN5NG9aX3BPUWNGY1FUT29EWXdmeUZrNUgwdw?oc=5"
+          },
+          {
+            "title": "Non cuet payment as on 21.07.2026.xlsx",
+            "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1BczdaNEtZQzU3eHY3LUgxTTBaNDFSdEJ0SHJYR095N040MGszWVN0dEtrVHZsVkV3LVRZQlhTX1lnWTh0aFdKRDBiS2xCdGVMR1RwZlJmMi1EQzNTTW5iLXRCS1lXYk1Va2kxUFRQU3pyOGM?oc=5"
+          },
+          {
+            "title": "CORRIGENDUM NOTIFICATION for SPOT ADMISSION to M.SC. (AGRICULTURE) PROGRAMME (AGRONOMY AND HORTICULTURE) for ACADEMIC YEAR 2026",
+            "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxORUhnN0NXNXdKY25RY1BEMGNzd1hjekdmTmZ4bWNCcGF3ZzBqRTYxX1Q2aUxMMkR0c2pjeDhQeVdMbUNsbEFjVTNfdEl5NHBJOE9EVURoeWpFQTNIdC0yNlhZeGx3SFRsY3hiQmh4cjVId01RQzVKT01mYUJENDd0Mg?oc=5"
+          },
+          {
+            "title": "CUSB CUET (UG) Course, Eligibility & Intake - 2026-27",
+            "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPQzZwd3NSNm9OckFYUExRcldEWGxKSnpqVlNnQjNrS2lfdUtZX3pVOWhwcUlNem9IRXdhZWJwNUVYOVhHNXh6ZXUwUmg2c3FMbjIwZDdNUjRqQjdzZWhGTEhNZF9VVHlSVEdWbWt4M1hVV0EzX1FzYU1KM04wRG9oMnlKQ1lVT3JSdVExYzRrSEZuTW05YkdsVUN6dHFMY0FjSFhqdE8zRUV2RjA3SmFHVnNLZ3dZbFNBU2tuVC1teVAxMFhVMExxcGpxd2VfY2taTDJZ?oc=5"
+          }
+        ]
+      }
+    },
+    "academics": {
+      "ts": 1797257571000,
+      "expiresAt": "2026-12-21T14:12:51.000Z",
+      "data": {
+        "category": "academics",
+        "categoryLabel": "Academic & Calendar",
+        "focus": "",
+        "mode": "indexed-cusb",
+        "fetchedAt": "2026-12-14T14:12:51.000Z",
+        "cached": false,
+        "briefing": "Review the latest academic and examination notices from CUSB for 2026, including updates on semester examinations, academic calendars, and schedules. Students should check their respective department guidelines and keep track of important examination notifications.",
+        "notices": [
+          {
+            "title": "Semester Examination 2026",
+            "category": "Exams",
+            "priority": "urgent",
+            "date": "2026-11-30",
+            "deadline": "",
+            "whoItAffects": "All enrolled students",
+            "summary": "Official notice regarding the Semester Examination 2026 issued by the university.",
+            "actionItems": [
+              "Check examination schedule and guidelines",
+              "Prepare for upcoming semester exams"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPT2lKZWxMeU1BMXFFdVoza1QzbGZDMlctc3NzcVBaZmVFM2JuZThHeTVaOWtpSXpNVC1fRW5YQ3JTUkZQUWR0UnRGVl84QXZzSGZ0Smhvak56TG05WGJnWHVGeGI1ZXJjbGNHWnJ1emFVcHpSeXl6RUJJRC11NkdvckxQcVZqUGpF?oc=5"
+          },
+          {
+            "title": "Academics & Examination Notices",
+            "category": "Academics",
+            "priority": "important",
+            "date": "2026-11-30",
+            "deadline": "",
+            "whoItAffects": "All students",
+            "summary": "General compilation of academic and examination notices released for university students.",
+            "actionItems": [
+              "Review the latest academic circulars"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPcDZoSnNreWpOLU14cUJlOEZyelc1dWJ2Vnc4SjFkOHlPbXRoYnJxMzliYXpVc3FxenZpdVljUW0yN2ZTTDg3OTlaM3BPTVQ3MWVGZkFrMWNIMnpCbGZwUHJfcXE0b0ZINThBT0ZvUVBMOTU3Q1pYMTRUNzFhM29nX0h2a2RYdk9O?oc=5"
+          },
+          {
+            "title": "Academic Calendars",
+            "category": "Academics",
+            "priority": "info",
+            "date": "2026-10-29",
+            "deadline": "",
+            "whoItAffects": "All students and faculty",
+            "summary": "Updated academic calendars providing structured schedules for university programs.",
+            "actionItems": [
+              "Download the academic calendar for planning"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPT0JZY20xR1lXQ2RqNlVQWnlyUUtlQnEtbFFsWFJ5b3VfWmZ4VmFiNFRIOERwR1hRb2NJSnpGS1RGaHNFdlViV0dpUXZsR2lqaG5CRE5rQTcxa1hjVGFmaUVkTF9iT3Q5bGcyVVY0U3FOZURCQm9Mc050WS1MalZ3Q0pzZDI3cC1icW9yUEZ0M2xxc2lycGVVci03TjNvS1UwQjVoczg2cldRTm54b1pr?oc=5"
+          },
+          {
+            "title": "Implementation of Academic Calendar of Even Semester",
+            "category": "Academics",
+            "priority": "important",
+            "date": "2026-01-06",
+            "deadline": "",
+            "whoItAffects": "Students in even semester programs",
+            "summary": "Notice detailing the implementation and timeline of the Even Semester academic calendar.",
+            "actionItems": [
+              "Note key even semester dates"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9EYXgxcDgtcFhXOEdUVG53OHNpQ3cwSkZpUGZaZ0VXZm9jSU5pYVVzcGhENWVxS1JlZHhTQ19GVjdJbEVjejR0VmhCaGh1THNIVXRBVHpnVEJ0WUY4RlQ5Um5qOXdTSW9GOVE?oc=5"
+          },
+          {
+            "title": "ACADEMIC CALENDAR",
+            "category": "Academics",
+            "priority": "info",
+            "date": "2025-12-30",
+            "deadline": "",
+            "whoItAffects": "All students",
+            "summary": "University academic calendar outlining key terms, classes, and break periods.",
+            "actionItems": [
+              "Refer to academic schedule dates"
+            ],
+            "sourceUrl": "https://news.google.com/rss/articles/CBMieEFVX3lxTFBYTkZzQXVienFkOXV6S2VlcTBrR01jd2FmOGhMSGhfU2E1aHRUdEYxdUwwa1dWb1Z2RnRhZmY1a05FTlZMcE5Pd2huU1NJdU9PTHFUeUZ3QlBEYXVfNldtTUFJdGNMX0g5MGF6dHpDMUg1ZV9UUi1jeQ?oc=5"
+          }
+        ],
+        "sources": [
+          {
+            "title": "Semester Examination 2026",
+            "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPT2lKZWxMeU1BMXFFdVoza1QzbGZDMlctc3NzcVBaZmVFM2JuZThHeTVaOWtpSXpNVC1fRW5YQ3JTUkZQUWR0UnRGVl84QXZzSGZ0Smhvak56TG05WGJnWHVGeGI1ZXJjbGNHWnJ1emFVcHpSeXl6RUJJRC11NkdvckxQcVZqUGpF?oc=5"
+          },
+          {
+            "title": "Tender Bid document for supply and installation of Circularly Polarized Luminescence (CPL) Spectrometer and Circular Dichroism (CD) Spectrophotometer at Department of Chemistry, CUSB (CUSB/CHE/FIST/T/01/2026-27) [Last Da",
+            "url": "https://news.google.com/rss/articles/CBMixANBVV95cUxPU1FuWUhIRUdLbE5hM1NDNGp5UGRnYUNGX0JuUDVVSW5lVFlsaF9HTEV5M010WDg0UndiVFNZOHdvdEo5ZF9SRU16NnZwVTZYakxPVXMtbWx2Y3RhUEswMUNfQlVTX2xBejEybzVDSjNJZ0xOcHhCUFJ1aHBMbzRiSXNUb0c5WDVBMjA5eS1lZzd4OTFQZ29WYWp5S1h2bVVyMXFzNnVxVjgzSExhWXcySUk3aHE2Zy1NZk1BMTVoYXZWLThEZlFtTkZNbURjbmhyNVFjTUhaakxTcllnUjdQVmszM0xkMUFGNFNWdXpGQXlYLWlfU0E2MlFfOFg5T2l0azhFT0doOGN3aDlNdGlQQy1MOXgwQkRxZmtZTmNfTVRLelVIMGV0LVFhVEJNbXhUd2lkaG5KdEZScGpyek90M3dwR3FtY3Z4emdWU0t1TlJkRV9qWHdaWjlmSC1PdVRGbm5mdW9TRENQR1BMbmZEd2MtVlJRSi1UcXJOR1Z0aGczeTZLOGw1LVFHT1RRckFRTEdVM0F1bmg2b201OE5wMmdmanRwb0NzLS1id2lsbDg5aGIxVzdQX3U0UUhMVUcta2JFTw?oc=5"
+          },
+          {
+            "title": "CUSB Organises Webinar on National Space Day on Emerging Challenges in Space Law, August 23, 2026",
+            "url": "https://news.google.com/rss/articles/CBMilwJBVV95cUxQY2VGMWUwNlU2SFZieDAyREIyVWludXdqUjFaTi1XYjRuTjZFNG5hdkhRTm4xdGU5N0hhQWNUMmZCXzBGV0F5STZfNnNmV1EyamdlemlpRnJtMHVzd00yLURWcE5aVWdWeXV0OGVkSVJWU29Bc1JTSmdaNkRQVkhHbnVDYXVNdUtLcEFncmtuNjZOWlc3TXBOQWYxZDBTU3BBVEVPTVR2SzhnVEs5a2hBYVBTQmdxNkpiZ0hZQmhMZjRqdnM2d055emJqNGpteXBUcjZWc01Gb1JFOFZhaUh3U0NWRmhXUHk0eGlLbWhZR0I2Y1R4a2R5LXI3d3JkNUJmVDZTbndDSDFEN3hFSkJxclFfR2lRT2s?oc=5"
+          },
+          {
+            "title": "F. No. : CUSB/Acad/6-4/2013/0010 Date: 6 January, 2026 NOTICE Subject: Implementation of Academic Calendar of Even Semester (Jan",
+            "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9EYXgxcDgtcFhXOEdUVG53OHNpQ3cwSkZpUGZaZ0VXZm9jSU5pYVVzcGhENWVxS1JlZHhTQ19GVjdJbEVjejR0VmhCaGh1THNIVXRBVHpnVEJ0WUY4RlQ5Um5qOXdTSW9GOVE?oc=5"
+          },
+          {
+            "title": "CUSB CUET (PG) Course, Eligibility & Intake - 2026-27",
+            "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPUXFIcHR6ZkFDYUM4djBTZ0xmOVJtSmZFRlc0LS1rV1RBR0NQTll3eXhsTkMxT0lHYk5pVFFsYVcyRmlaeHdudjhWNHcyZEtXaUFTVHJGdFpFaWR2TU9BUDVqdk5BUkpiUWR2M2tKUm4ybi1XbnN4dXhTYnRacVNZYjJ6ek9rdWtFeWhNdXJ4VUZ1SkFTSnJVR1Rpc2VkX3F2Q21jbHVwV3I4c1ZFZmtwMS1BUy1Edk1ZTk5UVWhJakVwOUJfd1pOQW1TeUxmQUg3MFpz?oc=5"
+          },
+          {
+            "title": "Academics & Examination Notices",
+            "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPcDZoSnNreWpOLU14cUJlOEZyelc1dWJ2Vnc4SjFkOHlPbXRoYnJxMzliYXpVc3FxenZpdVljUW0yN2ZTTDg3OTlaM3BPTVQ3MWVGZkFrMWNIMnpCbGZwUHJfcXE0b0ZINThBT0ZvUVBMOTU3Q1pYMTRUNzFhM29nX0h2a2RYdk9O?oc=5"
+          },
+          {
+            "title": "Advertisement for the post of Junior Research Fellow (01) under ANRF-funded Project CUSB-RP-130 sanctioned to Dr. Pranav Tripathi, Assistant Professor, Department of Agriculture",
+            "url": "https://news.google.com/rss/articles/CBMi_gJBVV95cUxQc1M3bGV2U1dZWUVkSnZMNTk3WEN1eXMtVUl0Si1Cc0FTci04R09Fd3lpUDBxWTNHclI0UXI4aVZCZXVPcXA0MS1YaHhVN2M0WlhjNVNGcVV1MGwyejNCWmZqWlkwdGFFVzljUF9uLWdwS1NiX0ZVa01YME5Ecy1sLS1neFZ5a1E5QU5IXzZwb0RHMUZFeWlKa2FhV0dLbjBnNFgtMjNkODQtNms2UkVib054eXUwME1fVGU4elBId0hCb3JQVzA0ckd0WWVnVWlRMFFxZUZ1ZDRXbmlXWm4zVVZFTlFLSXFJTW9WRXRRbVhXVk4zbUFQWksyWkxCRlFEajhCbzQxM0Z1dUxjOEZpSFJOWTAxdGhwT1R2b0pVWXlZVWE2SkFDNXRtN3d0V3ZKSlZ2ZzZWank2bEdMUy1pcVAzTE9jVURzR0tjTGpKaFc3Vkc3bnpMZGpiNTN1YnhJM1NzT1BzaDA4Q3FNOFlQQ3dLNkJLY3B5NXU5Nktn?oc=5"
+          },
+          {
+            "title": "Sports Notice & Notification",
+            "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxORnBOZzhFWWxZUVB6dTlKWU1OVmxKdHgybVFfSU5lbzZRMS1GU0UyM1QzSjNFalRyRE8wdndUQy1ETy1yYUVtYWZrdWZUMG5VZlE3QUY0MEJsbkZQU2IwMGJpblJMZlNnVkZ1YktjN25OaHpHLWRxYjM1VmptWXNOSkw3NE4?oc=5"
+          },
+          {
+            "title": "Academic Calendars",
+            "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPT0JZY20xR1lXQ2RqNlVQWnlyUUtlQnEtbFFsWFJ5b3VfWmZ4VmFiNFRIOERwR1hRb2NJSnpGS1RGaHNFdlViV0dpUXZsR2lqaG5CRE5rQTcxa1hjVGFmaUVkTF9iT3Q5bGcyVVY0U3FOZURCQm9Mc050WS1MalZ3Q0pzZDI3cC1icW9yUEZ0M2xxc2lycGVVci03TjNvS1UwQjVoczg2cldRTm54b1pr?oc=5"
+          },
+          {
+            "title": "National Seminar on Integration of AI in Physical education and Sports Sciences [08th Oct. -09th Oct. 2026]",
+            "url": "https://news.google.com/rss/articles/CBMioAJBVV95cUxNY1l2dS03cVd1YmtNSVVjNGxrOEVFc25yNVd0REFnT2lqbHR4Y3lGeWduMWQwbnI3OFN0MW1XclM0bVV4aDhXNHp0c1FIUHVDVzB6MS1WZkFNTl9Hbl9MVm8wSDFWQzhEVjVxYTZYSVpwZEFabHgtMWpOWHFCOG5Fdkw4b0pURHZUVU9xa19sX2hlZGJzSjczekN6a3hFOEszU2hBOXFFZlYtMDlhSXRoVjRRUVU5VXlkSUUzOUNORUxqWjRQZ3FtN3JiZ3Rnd0VabVI3MFhWNnpjR0ZnZVRqSXVTZ2swQlloX1FYdlBCcVdLZHVEbTVVOUI1YWlleFo2QUE1S2hQa3A4Ny1GYWV6OXExaDc0V2xycnpMWFVIUW4?oc=5"
+          }
+        ]
+      }
+    }
+  }
+}

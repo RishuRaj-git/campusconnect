@@ -43,10 +43,24 @@ function priorityStyle(priority) {
   };
 }
 
-function formatTime(iso) {
+function formatDateTime(iso) {
   if (!iso) return '';
   try {
-    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch {
+    return '';
+  }
+}
+
+function formatShortDate(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
   } catch {
     return '';
   }
@@ -64,8 +78,8 @@ export default function NoticesAgent() {
     description: 'Smart AI summary agent that extracts key dates, deadlines, and student actions from Central University of South Bihar (cusb.ac.in) notices, PDFs, and screenshots.'
   });
 
-  // Default to Summarize Notice so PDF upload & pasted notice text work 100% reliably right away
-  const [mode, setMode] = useState('summarize'); // 'summarize' | 'digest'
+  // Start directly on Live CUSB Scan with preloaded disk-cached notices
+  const [mode, setMode] = useState('digest'); // 'digest' | 'summarize'
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
 
   // Summarize Notice state
@@ -86,10 +100,11 @@ export default function NoticesAgent() {
   // Live CUSB Scan state
   const [category, setCategory] = useState('all');
   const [focus, setFocus] = useState('');
-  const [digestLoading, setDigestLoading] = useState(false);
+  const [digestLoading, setDigestLoading] = useState(true);
   const [digestError, setDigestError] = useState('');
   const [digestErrorCode, setDigestErrorCode] = useState('');
   const [digest, setDigest] = useState(null);
+  const scanReqIdRef = useRef(0);
 
   useEffect(() => {
     api.get('/notices-agent/sources')
@@ -100,6 +115,31 @@ export default function NoticesAgent() {
       })
       .catch(() => {});
   }, []);
+
+  const loadPreloadedCategory = useCallback(async (targetCat) => {
+    const reqId = ++scanReqIdRef.current;
+    setDigestLoading(true);
+    setDigestError('');
+    setDigestErrorCode('');
+    try {
+      const { data } = await api.get('/notices-agent/preloaded', {
+        params: { category: targetCat }
+      });
+      if (reqId !== scanReqIdRef.current) return;
+      setDigest(data);
+    } catch (err) {
+      if (reqId !== scanReqIdRef.current) return;
+      setDigestErrorCode(err.response?.data?.code || '');
+      setDigestError(err.response?.data?.error || 'Could not load preloaded cusb.ac.in notices right now.');
+    } finally {
+      if (reqId === scanReqIdRef.current) setDigestLoading(false);
+    }
+  }, []);
+
+  // Automatically preload saved CUSB notices on initial open
+  useEffect(() => {
+    loadPreloadedCategory('all');
+  }, [loadPreloadedCategory]);
 
   const handleFileSelect = (file) => {
     if (!file) return;
@@ -174,6 +214,7 @@ export default function NoticesAgent() {
     const targetCat = opts.category ?? category;
     const targetFocus = opts.focus !== undefined ? opts.focus : focus;
     const forceRefresh = Boolean(opts.forceRefresh);
+    const reqId = ++scanReqIdRef.current;
 
     setDigestLoading(true);
     setDigestError('');
@@ -184,14 +225,22 @@ export default function NoticesAgent() {
         focus: targetFocus,
         forceRefresh
       });
+      if (reqId !== scanReqIdRef.current) return;
       setDigest(data);
     } catch (err) {
+      if (reqId !== scanReqIdRef.current) return;
       setDigestErrorCode(err.response?.data?.code || '');
       setDigestError(err.response?.data?.error || 'Could not fetch cusb.ac.in notices right now.');
     } finally {
-      setDigestLoading(false);
+      if (reqId === scanReqIdRef.current) setDigestLoading(false);
     }
   }, [category, focus]);
+
+  const handleSelectCategory = (catId) => {
+    setCategory(catId);
+    setFocus('');
+    loadPreloadedCategory(catId);
+  };
 
   const openInDeepSummarizer = (url) => {
     if (!isSafeHttpUrl(url)) return;
@@ -265,19 +314,8 @@ export default function NoticesAgent() {
         </a>
       </div>
 
-      {/* Mode Switcher */}
+      {/* Mode Switcher — Live CUSB Scan first */}
       <div className="inline-grid grid-cols-2 p-1 rounded-xl bg-slate-200/75 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full sm:w-auto">
-        <button
-          type="button"
-          onClick={() => setMode('summarize')}
-          className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-            mode === 'summarize'
-              ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
-        >
-          Summarize Notice
-        </button>
         <button
           type="button"
           onClick={() => setMode('digest')}
@@ -288,6 +326,17 @@ export default function NoticesAgent() {
           }`}
         >
           Live CUSB Scan
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('summarize')}
+          className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+            mode === 'summarize'
+              ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+          }`}
+        >
+          Summarize Notice
         </button>
       </div>
 
@@ -659,7 +708,7 @@ export default function NoticesAgent() {
                     <button
                       key={cat.id}
                       type="button"
-                      onClick={() => setCategory(cat.id)}
+                      onClick={() => handleSelectCategory(cat.id)}
                       className={`text-left px-3 py-2.5 rounded-xl border transition-all cursor-pointer ${
                         active
                           ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
@@ -779,7 +828,8 @@ export default function NoticesAgent() {
                       AI Briefing · {digest.categoryLabel}
                     </span>
                     <span className="text-[11px] text-slate-300 tabular-nums">
-                      Updated {formatTime(digest.fetchedAt)}{digest.cached ? ' · Cached' : ''}
+                      Updated {formatDateTime(digest.fetchedAt)}
+                      {digest.nextRenewalAt ? ` · Auto-renews ${formatShortDate(digest.nextRenewalAt)}` : ` · Renews every ${digest.renewIntervalDays || 7}d`}
                     </span>
                   </div>
                   <p className="text-sm sm:text-[15px] leading-relaxed text-slate-100">

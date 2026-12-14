@@ -15,7 +15,7 @@ RUN npm install --omit=dev --no-audit --no-fund
 COPY backend/ ./
 # Single-service deploy: API serves these static files (see server.js)
 COPY --from=web /web/dist /frontend/dist
-RUN mkdir -p uploads uploads/pyq uploads/avatars && chown -R node:node /app /frontend
+RUN mkdir -p uploads uploads/pyq uploads/avatars data && chown -R node:node /app /frontend
 USER node
 EXPOSE 5000
 CMD ["node", "server.js"]
