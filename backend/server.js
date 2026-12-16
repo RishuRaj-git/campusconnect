@@ -195,23 +195,109 @@ app.use('/api/notices-agent', require('./routes/noticesAgent'));
 // Unknown /api route → JSON (not the SPA fallback below)
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
+// Resolve canonical public origin safely (prefer explicit SITE_URL or Render's live URL)
+function getPublicSiteOrigin() {
+  const raw = process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || process.env.APP_URL || 'https://campusconnect-mlfb.onrender.com';
+  return String(raw).replace(/\/+$/, '');
+}
+
+function escapeHtmlAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+const ROUTE_SEO_META = {
+  '/': {
+    title: 'CampusConnect — CUSB Student Hub, PYQs & Notices AI',
+    description: 'Explore CUSB notices AI summaries, previous year question papers (PYQs), exam countdowns, teacher reviews, live chat & anonymous confessions.'
+  },
+  '/notices': {
+    title: 'CUSB Notices AI — Live cusb.ac.in Updates & Summaries | CampusConnect',
+    description: 'Browse preloaded cusb.ac.in circulars and extract exam deadlines, action steps, and summaries from CUSB PDFs and screenshots with AI.'
+  },
+  '/pyq': {
+    title: 'CUSB PYQ Bank — Previous Year Question Papers | CampusConnect',
+    description: 'Download and browse Central University of South Bihar (CUSB) previous year question papers by branch, subject, semester, and year.'
+  },
+  '/discussions': {
+    title: 'Campus Queries — CUSB Student Q&A | CampusConnect',
+    description: 'Ask campus doubts, read senior answers, and upvote the best academic and hostel solutions on CampusConnect.'
+  },
+  '/confessions': {
+    title: 'Anonymous Campus Confessions & Discussions | CampusConnect',
+    description: 'Read and share 100% anonymous campus confessions, college vents, and open student discussions without logging in.'
+  },
+  '/teachers': {
+    title: 'CUSB Teacher Ratings & Reviews | CampusConnect',
+    description: 'Read verified student ratings, grading insights, and shared study notes for Central University of South Bihar faculty.'
+  },
+  '/exams': {
+    title: 'Exam Countdowns — Track Upcoming CUSB Exams | CampusConnect',
+    description: 'Track official semester exam countdowns and save up to two personal exam timers on CampusConnect.'
+  },
+  '/chat': {
+    title: 'Live Campus Chat | CampusConnect',
+    description: 'Join real-time campus group chat, quick polls, and live discussions with CUSB students.'
+  },
+  '/privacy': {
+    title: 'Privacy Policy | CampusConnect',
+    description: 'Read how CampusConnect handles student accounts, anonymous confessions, and data privacy.'
+  }
+};
+
+const NOINDEX_PREFIXES = ['/auth', '/admin', '/dms', '/profile', '/saved'];
+
+// Dynamic robots.txt aligned with the live origin
+app.get('/robots.txt', (req, res) => {
+  const base = getPublicSiteOrigin();
+  res.type('text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.send([
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /dms',
+    'Disallow: /profile',
+    'Disallow: /auth',
+    'Disallow: /saved',
+    '',
+    `Sitemap: ${base}/sitemap.xml`
+  ].join('\n'));
+});
+
 // Dynamic sitemap for Google: static pages + fresh public content
-// (questions, teachers, exams). Must sit BEFORE the static/SPA serving below.
+// (teachers). Must sit BEFORE the static/SPA serving below.
 app.get('/sitemap.xml', async (req, res) => {
   try {
-    const base = (process.env.SITE_URL || 'https://campusconnect-mlfb.onrender.com').replace(/\/$/, '');
+    const base = getPublicSiteOrigin();
     const { Teacher } = require('./models/Teacher');
-    // Discussions have no individual URLs (the SPA lists them on one page),
-    // so they must NOT be repeated here — duplicate <loc> entries get the
-    // sitemap flagged as low-quality by Google.
-    const ts = await Teacher.find().sort({ updatedAt: -1 }).limit(200).select('_id updatedAt').lean();
-    // /auth is noindex, so it is intentionally absent here.
-    const urls = [
-      '', '/discussions', '/confessions', '/chat', '/pyq', '/teachers', '/exams', '/notices', '/privacy'
-    ].map((p) => `<url><loc>${base}${p || '/'}</loc></url>`).join('\n');
-    const tUrls = ts.map((t) => `  <url><loc>${base}/teachers/${t._id}</loc><lastmod>${t.updatedAt.toISOString().split('T')[0]}</lastmod></url>`).join('\n');
-    res.header('Content-Type', 'application/xml');
-    res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n${tUrls}\n</urlset>`);
+    const today = new Date().toISOString().split('T')[0];
+    let ts = [];
+    if (mongoose.connection.readyState === 1) {
+      ts = await Teacher.find().sort({ updatedAt: -1 }).limit(200).select('_id updatedAt').lean();
+    }
+    const coreRoutes = [
+      { path: '/', changefreq: 'daily', priority: '1.0' },
+      { path: '/notices', changefreq: 'daily', priority: '0.9' },
+      { path: '/pyq', changefreq: 'daily', priority: '0.9' },
+      { path: '/discussions', changefreq: 'daily', priority: '0.8' },
+      { path: '/confessions', changefreq: 'daily', priority: '0.8' },
+      { path: '/teachers', changefreq: 'weekly', priority: '0.8' },
+      { path: '/exams', changefreq: 'weekly', priority: '0.8' },
+      { path: '/chat', changefreq: 'daily', priority: '0.7' },
+      { path: '/privacy', changefreq: 'monthly', priority: '0.4' }
+    ];
+    const urls = coreRoutes
+      .map((r) => `  <url><loc>${base}${r.path}</loc><lastmod>${today}</lastmod><changefreq>${r.changefreq}</changefreq><priority>${r.priority}</priority></url>`)
+      .join('\n');
+    const tUrls = ts
+      .map((t) => `  <url><loc>${base}/teachers/${t._id}</loc><lastmod>${t.updatedAt.toISOString().split('T')[0]}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>`)
+      .join('\n');
+    res.header('Content-Type', 'application/xml; charset=utf-8');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}${tUrls ? `\n${tUrls}` : ''}\n</urlset>`);
   } catch (e) {
     res.status(500).send('sitemap unavailable');
   }
@@ -219,7 +305,10 @@ app.get('/sitemap.xml', async (req, res) => {
 // Split deploy (Vercel frontend + this API) also works — same-origin /api is
 // used automatically when no VITE_SERVER_URL is set.
 const webDist = path.join(__dirname, '..', 'frontend', 'dist');
-if (fs.existsSync(path.join(webDist, 'index.html'))) {
+const distIndexPath = path.join(webDist, 'index.html');
+if (fs.existsSync(distIndexPath)) {
+  const indexTemplate = fs.readFileSync(distIndexPath, 'utf8');
+
   // Hashed Vite bundles in /assets can safely cache for 1 year (immutable).
   // index.html must NEVER cache so deployments take effect immediately.
   app.use('/assets', express.static(path.join(webDist, 'assets'), {
@@ -227,6 +316,7 @@ if (fs.existsSync(path.join(webDist, 'index.html'))) {
     immutable: true
   }));
   app.use(express.static(webDist, {
+    index: false,
     maxAge: '1h',
     setHeaders: (res, filePath) => {
       if (
@@ -242,8 +332,39 @@ if (fs.existsSync(path.join(webDist, 'index.html'))) {
       }
     }
   }));
-  app.get(/^\/(?!api|uploads|socket\.io|assets).*/, (req, res) =>
-    res.sendFile(path.join(webDist, 'index.html')));
+
+  app.get(/^\/(?!api|uploads|socket\.io|assets).*/, (req, res) => {
+    const cleanPath = (req.path || '/').replace(/\/+$/, '') || '/';
+    const base = getPublicSiteOrigin();
+    const isNoindex = NOINDEX_PREFIXES.some((prefix) => cleanPath === prefix || cleanPath.startsWith(`${prefix}/`));
+    const routeMeta = ROUTE_SEO_META[cleanPath] || (cleanPath.startsWith('/teachers/')
+      ? {
+          title: 'Teacher Profile & Ratings | CampusConnect',
+          description: 'Read CUSB student ratings, course reviews, and shared previous year notes on CampusConnect.'
+        }
+      : ROUTE_SEO_META['/']);
+
+    const canonicalUrl = `${base}${cleanPath === '/' ? '/' : cleanPath}`;
+    const ogImageUrl = `${base}/og-image.jpg`;
+    const robotsValue = isNoindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1';
+
+    let html = indexTemplate
+      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(routeMeta.title)}</title>`)
+      .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeHtmlAttr(routeMeta.description)}" />`)
+      .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, `<meta name="robots" content="${robotsValue}" />`)
+      .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />`)
+      .replace(/<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeHtmlAttr(routeMeta.title)}" />`)
+      .replace(/<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeHtmlAttr(routeMeta.description)}" />`)
+      .replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" />`)
+      .replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapeHtmlAttr(ogImageUrl)}" />`)
+      .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeHtmlAttr(routeMeta.title)}" />`)
+      .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeHtmlAttr(routeMeta.description)}" />`)
+      .replace(/<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapeHtmlAttr(ogImageUrl)}" />`);
+
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('text/html; charset=utf-8');
+    return res.send(html);
+  });
 }
 
 // Offline database fallback middleware — returns empty responses cleanly instead of hanging/500s

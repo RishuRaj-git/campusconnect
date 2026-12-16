@@ -4,5 +4,6 @@ Disallow: /admin
 Disallow: /dms
 Disallow: /profile
 Disallow: /auth
+Disallow: /saved
 
 Sitemap: https://campusconnect-mlfb.onrender.com/sitemap.xml
