@@ -111,18 +111,6 @@ export function Home({ onReplayIntro, onOpenSearch }) {
             >
               Browse PYQs
             </Link>
-            <ShareButton
-              label="Share App"
-              payload={{
-                kind: 'app',
-                badge: 'CUSB Student Hub',
-                title: 'CampusConnect — Where Your Campus Talks',
-                meta: 'Live CUSB Notices AI · PYQ Bank · Exam Countdowns · Teacher Reviews',
-                text: 'Get instant AI summaries of CUSB notices, browse past year question papers, track exam countdowns, and talk anonymously or in live campus chat.',
-                path: '/'
-              }}
-              className="!border-white/30 !bg-white/15 hover:!bg-white/25 !text-white !px-4 !py-2.5 !text-sm sm:!text-base"
-            />
             {onReplayIntro && (
               <button
                 type="button"
