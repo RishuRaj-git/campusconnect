@@ -2,6 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SavedProvider } from './context/SavedContext';
+import { ShareProvider } from './components/ShareSheet';
 import Navbar from './components/Navbar';
 import Intro from './components/Intro';
 import SmartSearch from './components/SmartSearch';
@@ -132,22 +133,24 @@ export default function App() {
   return (
     <AuthProvider>
       <SavedProvider>
-        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          {intro && <Intro onDone={finishIntro} />}
-          <SmartSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
-          <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden">
-            <div className="orb orb-a" />
-            <div className="orb orb-b" />
-            <div className="orb orb-c" />
-          </div>
-          <Navbar onOpenSearch={() => setSearchOpen(true)} />
-          <AnimatedRoutes onReplayIntro={() => setIntro(true)} onOpenSearch={() => setSearchOpen(true)} />
-          <OfflineIndicator />
-          <footer className="text-center text-xs opacity-80 pb-28 md:pb-8 space-y-1">
-            <p>CampusConnect © 2026 — Where your campus talks.</p>
-            <p>Made with ❤️ by <b>{MAKER}</b> • <a className="text-brand-600 link-anim" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> • <Link className="text-brand-600 link-anim" to="/privacy">Privacy Policy</Link></p>
-          </footer>
-        </BrowserRouter>
+        <ShareProvider>
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            {intro && <Intro onDone={finishIntro} />}
+            <SmartSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+            <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden">
+              <div className="orb orb-a" />
+              <div className="orb orb-b" />
+              <div className="orb orb-c" />
+            </div>
+            <Navbar onOpenSearch={() => setSearchOpen(true)} />
+            <AnimatedRoutes onReplayIntro={() => setIntro(true)} onOpenSearch={() => setSearchOpen(true)} />
+            <OfflineIndicator />
+            <footer className="text-center text-xs opacity-80 pb-28 md:pb-8 space-y-1">
+              <p>CampusConnect © 2026 — Where your campus talks.</p>
+              <p>Made with ❤️ by <b>{MAKER}</b> • <a className="text-brand-600 link-anim" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> • <Link className="text-brand-600 link-anim" to="/privacy">Privacy Policy</Link></p>
+            </footer>
+          </BrowserRouter>
+        </ShareProvider>
       </SavedProvider>
     </AuthProvider>
   );

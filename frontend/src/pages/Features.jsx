@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import ViewerModal, { fileKind } from '../components/ViewerModal';
 import { SaveButton } from '../context/SavedContext';
+import { ShareButton } from '../components/ShareSheet';
 
 export const absUrl = (u) => (u && u.startsWith('http') ? u : `${SERVER_URL}${u || ''}`);
 
@@ -558,6 +559,16 @@ export function PYQ() {
                         ⬇ Download
                       </button>
                     )}
+                    <ShareButton
+                      payload={{
+                        kind: 'pyq',
+                        badge: `PYQ · ${p.branch} ${p.year}`,
+                        title: p.title,
+                        meta: `${p.subject}${p.semester ? ` · Sem ${p.semester}` : ''}${p.examType && p.examType !== 'Other' ? ` · ${p.examType}` : ''}`,
+                        text: p.notes || `Previous year paper for ${p.subject} (${p.branch}, ${p.year}) available on CampusConnect PYQ Bank.`,
+                        path: `/pyq?q=${encodeURIComponent(p.title)}`
+                      }}
+                    />
                     <SaveButton
                       itemType="pyq"
                       refId={p._id}

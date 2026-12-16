@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import api from '../api';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { SaveButton } from '../context/SavedContext';
+import { ShareButton } from '../components/ShareSheet';
 
 const CATEGORIES = [
   'Confession',
@@ -414,16 +415,29 @@ export default function Confessions() {
                     <h3 className="font-display font-bold text-lg leading-snug mt-1 break-words">{c.title}</h3>
                   )}
                 </div>
-                <SaveButton
-                  itemType="confession"
-                  refId={c._id}
-                  snapshot={{
-                    title: c.title || c.body.slice(0, 90),
-                    subtitle: c.body.slice(0, 180),
-                    meta: `${c.category} · #${c.number} · ${c.alias}`,
-                    link: `/confessions?q=${encodeURIComponent(c.title || c.body.slice(0, 36))}`
-                  }}
-                />
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <ShareButton
+                    compact
+                    payload={{
+                      kind: 'confession',
+                      badge: `Confession #${c.number} · ${c.category}`,
+                      title: c.title || `Anonymous ${c.category} #${c.number}`,
+                      meta: `Posted as ${c.alias} · ${c.upvoteCount || 0} upvotes`,
+                      text: c.body,
+                      path: `/confessions?q=${encodeURIComponent(c.title || c.body.slice(0, 36))}`
+                    }}
+                  />
+                  <SaveButton
+                    itemType="confession"
+                    refId={c._id}
+                    snapshot={{
+                      title: c.title || c.body.slice(0, 90),
+                      subtitle: c.body.slice(0, 180),
+                      meta: `${c.category} · #${c.number} · ${c.alias}`,
+                      link: `/confessions?q=${encodeURIComponent(c.title || c.body.slice(0, 36))}`
+                    }}
+                  />
+                </div>
               </div>
 
               {/* Body */}

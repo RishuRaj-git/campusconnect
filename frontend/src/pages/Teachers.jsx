@@ -4,6 +4,7 @@ import api, { downloadPyq } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { SaveButton } from '../context/SavedContext';
+import { ShareButton } from '../components/ShareSheet';
 
 export const DIMS = [
   ['teaching', 'Teaching clarity'],
@@ -170,16 +171,30 @@ export function TeacherDetail() {
             <h2 className="font-display font-bold text-2xl">👩‍🏫 {t.name}</h2>
             <p className="text-sm opacity-60">{t.department || '—'}{t.subjects?.length ? ` • ${t.subjects.join(', ')}` : ''}</p>
           </div>
-          <SaveButton
-            itemType="teacher"
-            refId={t._id}
-            snapshot={{
-              title: t.name,
-              subtitle: t.subjects?.join(', ') || t.department || 'Campus Faculty',
-              meta: `${t.department || 'Faculty'} · ${stats.count || 0} ratings`,
-              link: `/teachers/${t._id}`
-            }}
-          />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ShareButton
+              payload={{
+                kind: 'teacher',
+                badge: 'Teacher Profile',
+                title: t.name,
+                meta: `${t.department || 'CUSB Faculty'} · ${stats.count || 0} student ratings`,
+                text: t.subjects?.length
+                  ? `Teaches ${t.subjects.join(', ')}. Check ratings, student reviews & tagged PYQs on CampusConnect.`
+                  : 'Check student ratings, reviews & tagged PYQs on CampusConnect.',
+                path: `/teachers/${t._id}`
+              }}
+            />
+            <SaveButton
+              itemType="teacher"
+              refId={t._id}
+              snapshot={{
+                title: t.name,
+                subtitle: t.subjects?.join(', ') || t.department || 'Campus Faculty',
+                meta: `${t.department || 'Faculty'} · ${stats.count || 0} ratings`,
+                link: `/teachers/${t._id}`
+              }}
+            />
+          </div>
         </div>
         <div className="mt-3 space-y-1.5">
           {stats.hidden ? (

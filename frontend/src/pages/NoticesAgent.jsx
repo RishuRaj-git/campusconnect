@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../api';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { ShareButton } from '../components/ShareSheet';
 
 const DEFAULT_CATEGORIES = [
   { id: 'all', label: 'All Important', shortLabel: 'All', description: 'Latest urgent university notices, exam updates & deadlines', seedUrl: 'https://www.cusb.ac.in/' },
@@ -557,13 +558,26 @@ export default function NoticesAgent() {
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={copySummaryText}
-                  className="btn-ghost text-xs shrink-0 cursor-pointer"
-                >
-                  {copied ? '✓ Copied' : 'Copy Summary'}
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <ShareButton
+                    payload={{
+                      kind: 'notice',
+                      badge: `CUSB Notice · ${summary.category || 'Update'}`,
+                      title: summary.title,
+                      deadline: summary.keyDates?.[0] ? `${summary.keyDates[0].label}: ${summary.keyDates[0].date}` : '',
+                      meta: summary.whoItAffects || '',
+                      text: summary.tldr,
+                      path: '/notices'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={copySummaryText}
+                    className="btn-ghost text-xs shrink-0 cursor-pointer"
+                  >
+                    {copied ? '✓ Copied' : 'Copy Summary'}
+                  </button>
+                </div>
               </div>
 
               {/* TL;DR */}
@@ -891,17 +905,19 @@ export default function NoticesAgent() {
                           </div>
                         )}
 
-                        {safeHref && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
-                            <a
-                              href={safeHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs font-semibold text-brand-600 dark:text-accent-400 hover:underline truncate max-w-[65%]"
-                            >
-                              Official Source ↗
-                            </a>
-                            {safeHref.includes('cusb.ac.in') || safeHref.includes('samarth.') ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-800/80">
+                          <div className="flex flex-wrap items-center gap-3 min-w-0">
+                            {safeHref && (
+                              <a
+                                href={safeHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-semibold text-brand-600 dark:text-accent-400 hover:underline truncate"
+                              >
+                                Official Source ↗
+                              </a>
+                            )}
+                            {safeHref && (safeHref.includes('cusb.ac.in') || safeHref.includes('samarth.')) ? (
                               <button
                                 type="button"
                                 onClick={() => openInDeepSummarizer(safeHref)}
@@ -911,7 +927,18 @@ export default function NoticesAgent() {
                               </button>
                             ) : null}
                           </div>
-                        )}
+                          <ShareButton
+                            payload={{
+                              kind: 'notice',
+                              badge: `CUSB · ${n.category || 'Notice'}`,
+                              title: n.title,
+                              deadline: n.deadline || '',
+                              meta: n.whoItAffects || (n.date ? `Issued ${n.date}` : ''),
+                              text: n.summary,
+                              path: '/notices'
+                            }}
+                          />
+                        </div>
                       </article>
                     );
                   })}

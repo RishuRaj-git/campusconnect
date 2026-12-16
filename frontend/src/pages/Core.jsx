@@ -7,6 +7,7 @@ import FluidWord from '../components/FluidWord';
 import BrandLogo from '../components/BrandLogo';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { SaveButton, useSaved } from '../context/SavedContext';
+import { ShareButton } from '../components/ShareSheet';
 
 export function AuthPage() {
   usePageMeta({ title: 'Login', noindex: true });
@@ -110,6 +111,18 @@ export function Home({ onReplayIntro, onOpenSearch }) {
             >
               Browse PYQs
             </Link>
+            <ShareButton
+              label="Share App"
+              payload={{
+                kind: 'app',
+                badge: 'CUSB Student Hub',
+                title: 'CampusConnect — Where Your Campus Talks',
+                meta: 'Live CUSB Notices AI · PYQ Bank · Exam Countdowns · Teacher Reviews',
+                text: 'Get instant AI summaries of CUSB notices, browse past year question papers, track exam countdowns, and talk anonymously or in live campus chat.',
+                path: '/'
+              }}
+              className="!border-white/30 !bg-white/15 hover:!bg-white/25 !text-white !px-4 !py-2.5 !text-sm sm:!text-base"
+            />
             {onReplayIntro && (
               <button
                 type="button"
@@ -290,16 +303,29 @@ export function Discussions() {
           <div key={p._id} className="card lift reveal" style={{ '--d': `${Math.min(i, 8) * 50}ms` }}>
             <div className="flex items-start justify-between gap-2">
               <h3 className="font-display font-bold text-lg leading-snug">{p.title}</h3>
-              <SaveButton
-                itemType="discussion"
-                refId={p._id}
-                snapshot={{
-                  title: p.title,
-                  subtitle: (p.content || '').slice(0, 160),
-                  meta: `Asked by ${p.author} · ${n} answer${n === 1 ? '' : 's'}`,
-                  link: `/discussions?q=${encodeURIComponent(p.title)}`
-                }}
-              />
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ShareButton
+                  compact
+                  payload={{
+                    kind: 'discussion',
+                    badge: 'Campus Query',
+                    title: p.title,
+                    meta: `Asked by ${p.author} · ${n} answer${n === 1 ? '' : 's'}`,
+                    text: p.content || 'Join the campus discussion and help answer this query on CampusConnect.',
+                    path: `/discussions?q=${encodeURIComponent(p.title)}`
+                  }}
+                />
+                <SaveButton
+                  itemType="discussion"
+                  refId={p._id}
+                  snapshot={{
+                    title: p.title,
+                    subtitle: (p.content || '').slice(0, 160),
+                    meta: `Asked by ${p.author} · ${n} answer${n === 1 ? '' : 's'}`,
+                    link: `/discussions?q=${encodeURIComponent(p.title)}`
+                  }}
+                />
+              </div>
             </div>
             {p.content && <p className="text-sm mt-1 opacity-80">{p.content}</p>}
             <p className="text-xs opacity-60 mt-1.5">
