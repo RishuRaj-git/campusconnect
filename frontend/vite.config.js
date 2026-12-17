@@ -74,7 +74,15 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/socket\.io\//],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/uploads\//,
+          /^\/socket\.io\//,
+          /^\/robots\.txt$/,
+          /^\/sitemap\.xml$/,
+          /^\/google[a-z0-9]+\.html$/,
+          /^\/manifest\.webmanifest$/
+        ],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
